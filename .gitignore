@@ -7,3 +7,6 @@ build/
 .build/
 *.mlmodelc/
 Models/
+
+# macOS duplicate copies ("Name 2.ext")
+* 2.*
