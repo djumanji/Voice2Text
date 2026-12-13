@@ -1,0 +1,2 @@
+# The root .gitignore ignores "Models/" (downloaded weights). Keep the app source folder of that name.
+!/Voice2Text/Models/

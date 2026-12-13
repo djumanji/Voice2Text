@@ -1,0 +1,87 @@
+name: Voice2Text
+options:
+  bundleIdPrefix: com.cemreuludag
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio.git
+    from: 0.18.7
+  WhisperKit:
+    url: https://github.com/argmaxinc/WhisperKit.git
+    from: 1.1.1
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts.git
+    from: 1.10.0
+targets:
+  Voice2Text:
+    type: application
+    platform: macOS
+    sources:
+      - path: Voice2Text
+    dependencies:
+      - package: FluidAudio
+      - package: WhisperKit
+      - package: KeyboardShortcuts
+    info:
+      path: Voice2Text/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Voice2Text
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSMicrophoneUsageDescription: Voice2Text records your voice to transcribe it locally on this Mac.
+        NSLocalNetworkUsageDescription: Voice2Text receives recordings from your Apple Watch over the local network.
+        NSBonjourServices:
+          - _voice2text._tcp
+        NSSpeechRecognitionUsageDescription: Voice2Text uses Apple's on-device speech models to transcribe your voice.
+        NSAppleEventsUsageDescription: Voice2Text pastes transcripts into the app you choose.
+    entitlements:
+      path: Voice2Text/Resources/Voice2Text.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+        com.apple.security.device.audio-input: true
+        com.apple.security.network.server: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cemreuludag.Voice2Text
+        PRODUCT_NAME: Voice2Text
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        SWIFT_STRICT_CONCURRENCY: complete
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  Voice2TextTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Voice2TextTests
+    dependencies:
+      - target: Voice2Text
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cemreuludag.Voice2TextTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Voice2Text.app/Contents/MacOS/Voice2Text
+        BUNDLE_LOADER: $(TEST_HOST)
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+schemes:
+  Voice2Text:
+    build:
+      targets:
+        Voice2Text: all
+        Voice2TextTests: [test]
+    test:
+      targets:
+        - Voice2TextTests

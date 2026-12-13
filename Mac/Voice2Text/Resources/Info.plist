@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Voice2Text</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Voice2Text pastes transcripts into the app you choose.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_voice2text._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Voice2Text receives recordings from your Apple Watch over the local network.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Voice2Text records your voice to transcribe it locally on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Voice2Text uses Apple's on-device speech models to transcribe your voice.</string>
+</dict>
+</plist>

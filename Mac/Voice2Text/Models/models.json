@@ -1,0 +1,72 @@
+[
+  {
+    "id": "parakeet-tdt-0.6b-v3",
+    "name": "Parakeet TDT 0.6B v3",
+    "engine": "parakeet",
+    "variant": "v3",
+    "sizeMB": 470,
+    "languages": "25 European languages (auto-detected)",
+    "description": "NVIDIA's fast, accurate multilingual model on the Neural Engine. Recommended default.",
+    "source": "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v3-coreml"
+  },
+  {
+    "id": "parakeet-tdt-0.6b-v2",
+    "name": "Parakeet TDT 0.6B v2",
+    "engine": "parakeet",
+    "variant": "v2",
+    "sizeMB": 470,
+    "languages": "English",
+    "description": "English-only Parakeet with the highest recall for English.",
+    "source": "https://huggingface.co/FluidInference/parakeet-tdt-0.6b-v2-coreml"
+  },
+  {
+    "id": "apple-speech",
+    "name": "Apple Speech",
+    "engine": "apple",
+    "variant": null,
+    "sizeMB": null,
+    "languages": "Your system language (if supported)",
+    "description": "Built into macOS (SpeechAnalyzer). macOS downloads and manages the language assets.",
+    "source": null
+  },
+  {
+    "id": "cohere-transcribe-2.0-nano",
+    "name": "Cohere Transcribe 2.0 Nano",
+    "engine": "cohere",
+    "variant": "2.0-nano",
+    "sizeMB": 570,
+    "languages": "14 languages (auto-detected)",
+    "description": "Cohere's open-weights (Apache-2.0) 450M model, run on Core ML via FluidAudio. Clean transcripts without fillers. Beta.",
+    "source": "https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml"
+  },
+  {
+    "id": "whisper-large-v3-turbo",
+    "name": "Whisper Large v3 Turbo",
+    "engine": "whisperkit",
+    "variant": "openai_whisper-large-v3-v20240930_turbo_632MB",
+    "sizeMB": 646,
+    "languages": "99 languages",
+    "description": "OpenAI Whisper large-v3 turbo (quantized) via WhisperKit. Accurate, slower than Parakeet.",
+    "source": "https://huggingface.co/argmaxinc/whisperkit-coreml"
+  },
+  {
+    "id": "whisper-small",
+    "name": "Whisper Small",
+    "engine": "whisperkit",
+    "variant": "openai_whisper-small_216MB",
+    "sizeMB": 217,
+    "languages": "99 languages",
+    "description": "Smaller, quantized Whisper via WhisperKit.",
+    "source": "https://huggingface.co/argmaxinc/whisperkit-coreml"
+  },
+  {
+    "id": "whisper-base",
+    "name": "Whisper Base",
+    "engine": "whisperkit",
+    "variant": "openai_whisper-base",
+    "sizeMB": 147,
+    "languages": "99 languages",
+    "description": "Tiny and quick, lowest accuracy.",
+    "source": "https://huggingface.co/argmaxinc/whisperkit-coreml"
+  }
+]

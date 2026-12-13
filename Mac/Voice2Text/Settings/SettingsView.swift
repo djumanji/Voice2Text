@@ -1,0 +1,126 @@
+import AVFoundation
+import Combine
+import KeyboardShortcuts
+import SwiftUI
+
+/// Hotkey, clipboard, permissions and the watch connection details.
+struct SettingsView: View {
+    @Environment(AppState.self) private var state
+    @State private var accessibilityTrusted = Accessibility.isTrusted
+    @State private var micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+    @State private var addresses = NetworkInfo.lanIPv4Addresses
+
+    private let refreshTimer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        @Bindable var preferences = state.preferences
+        Form {
+            Section("Dictation") {
+                KeyboardShortcuts.Recorder("Dictation hotkey:", name: .toggleDictation)
+                Text("Press to start, press again to stop. Or hold it down and release to stop.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Restore the previous clipboard after pasting", isOn: $preferences.restoreClipboard)
+                Text("Off: the transcript stays on the clipboard. Watch dictations always stay on the clipboard.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Play start/stop sounds", isOn: $preferences.playSounds)
+            }
+
+            Section("Permissions") {
+                LabeledContent("Microphone") {
+                    PermissionBadge(granted: micStatus == .authorized,
+                                    text: micStatusText)
+                    if micStatus == .notDetermined {
+                        Button("Allow…") {
+                            Task {
+                                _ = await MicRecorder.requestPermission()
+                                micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+                            }
+                        }
+                    } else if micStatus != .authorized {
+                        Button("Open Settings…") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                        }
+                    }
+                }
+                LabeledContent("Accessibility (to paste)") {
+                    PermissionBadge(granted: accessibilityTrusted, text: accessibilityTrusted ? "Allowed" : "Not allowed")
+                    if !accessibilityTrusted {
+                        Button("Allow…") {
+                            Accessibility.requestIfNeeded()
+                            Accessibility.openSettings()
+                        }
+                    }
+                }
+            }
+
+            Section {
+                LabeledContent("Status", value: serverStatus)
+                LabeledContent("Host name") { Copyable(NetworkInfo.bonjourHostName) }
+                LabeledContent("IP address") { Copyable(addresses.first ?? "Not connected") }
+                if addresses.count > 1 {
+                    LabeledContent("Other addresses", value: addresses.dropFirst().joined(separator: ", "))
+                }
+                LabeledContent("Port") { Copyable(String(state.server.port)) }
+                LabeledContent("Pairing code") {
+                    Copyable(state.pairing.code)
+                        .font(.title3.monospacedDigit().weight(.semibold))
+                    Button("Regenerate") { state.pairing.regenerate() }
+                }
+            } header: {
+                Text("Apple Watch")
+            } footer: {
+                Text("On the watch, enter the host name (or IP), the port and the pairing code. Regenerating the code disconnects the watch until you enter the new one.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .onReceive(refreshTimer) { _ in
+            accessibilityTrusted = Accessibility.isTrusted
+            micStatus = AVCaptureDevice.authorizationStatus(for: .audio)
+            addresses = NetworkInfo.lanIPv4Addresses
+        }
+    }
+
+    private var micStatusText: String {
+        switch micStatus {
+        case .authorized: "Allowed"
+        case .notDetermined: "Not asked yet"
+        default: "Denied"
+        }
+    }
+
+    private var serverStatus: String {
+        switch state.server.state {
+        case .running: "Listening"
+        case .starting: "Starting…"
+        case .stopped: "Stopped"
+        case .failed(let message): "Failed: \(message)"
+        }
+    }
+}
+
+private struct PermissionBadge: View {
+    let granted: Bool
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+            .foregroundStyle(granted ? .green : .orange)
+    }
+}
+
+private struct Copyable: View {
+    let value: String
+    init(_ value: String) { self.value = value }
+
+    var body: some View {
+        Text(value)
+            .textSelection(.enabled)
+            .contextMenu {
+                Button("Copy") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(value, forType: .string)
+                }
+            }
+    }
+}
