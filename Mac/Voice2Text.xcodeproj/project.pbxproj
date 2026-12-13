@@ -87,6 +87,7 @@
 		66D18F52DAC304CEB4DF8EA0 /* SilenceDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SilenceDetector.swift; sourceTree = "<group>"; };
 		6F094AE02C71660B3679A5D1 /* APIRouterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIRouterTests.swift; sourceTree = "<group>"; };
 		772B45D71239E4CA079A2FC3 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		79BE64A731EF882559BE8DC7 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		7DA6D136C9E8601841F315FC /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
 		82BCB7B81FF69CEF45A19EFF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		857427962B1BB36814F28721 /* DictationRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationRecord.swift; sourceTree = "<group>"; };
@@ -199,6 +200,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		51ECBC777891EE94F8A060F3 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				79BE64A731EF882559BE8DC7 /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		69CFBD352C612C5427D9CD25 /* Dashboard */ = {
 			isa = PBXGroup;
 			children = (
@@ -230,6 +239,7 @@
 		A8E1A52009EC7464A2F52C90 = {
 			isa = PBXGroup;
 			children = (
+				51ECBC777891EE94F8A060F3 /* Config */,
 				1B0AA5E7AC98F9FAE9933E14 /* Voice2Text */,
 				E7AEC89AEA94132D0D912737 /* Voice2TextTests */,
 				31CD02CB5E148120493D5735 /* Products */,
@@ -336,7 +346,11 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					0ED16C856B34697C62247E19 = {
+						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
+					};
+					B746B8B35D327546173CB205 = {
+						DevelopmentTeam = "";
 					};
 				};
 			};
@@ -464,6 +478,7 @@
 		};
 		3F15113D21CB0024DA3B5C4F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 79BE64A731EF882559BE8DC7 /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
@@ -523,7 +538,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_ENTITLEMENTS = Voice2Text/Resources/Voice2Text.entitlements;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -547,7 +561,6 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "";
 				CODE_SIGN_ENTITLEMENTS = Voice2Text/Resources/Voice2Text.entitlements;
-				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -587,6 +600,7 @@
 		};
 		CEA8B1A53532BCD312AF43E5 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 79BE64A731EF882559BE8DC7 /* Base.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;

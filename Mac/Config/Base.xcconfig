@@ -1,0 +1,11 @@
+// Shared build settings. Your personal signing settings go in Config/Local.xcconfig
+// (git-ignored), e.g.:
+//   CODE_SIGN_IDENTITY = Apple Development
+//   DEVELOPMENT_TEAM = <your Team ID>
+// Signing with a real identity keeps macOS permissions (Accessibility, Microphone)
+// across rebuilds; ad-hoc ("-") builds lose them every time.
+
+CODE_SIGN_IDENTITY = -
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
