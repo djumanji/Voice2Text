@@ -20,6 +20,9 @@ struct MenuBarContent: View {
         if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleDictation) {
             Text("Hotkey: \(shortcut.description)")
         }
+        if state.preferences.holdRightOptionToTalk {
+            Text("Or hold right ⌥ to talk")
+        }
 
         Divider()
         Text("Model: \(state.models.selectedModel?.name ?? "none")\(state.models.isSelectedInstalled ? "" : " (not installed)")")

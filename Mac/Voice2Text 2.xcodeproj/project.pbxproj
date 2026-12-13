@@ -1,0 +1,490 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		6E2810AF43285498E6726C58 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = D6CFB65BA6400578A1EE33EA /* KeyboardShortcuts */; };
+		87BA662A03AA87D322836AEB /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = 50B0871EA847ADF1B2A3239D /* WhisperKit */; };
+		87D5AB2F772BBA146A04EA2B /* Voice2TextApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D3B6CBBF2949C9B96D319A /* Voice2TextApp.swift */; };
+		F4F274C1EE7F2D652A03F453 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 700C69EBD1587E6F16B846CC /* FluidAudio */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F8A11AD3035617A08D676F9D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B96CD4A27AA637771350BD4B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0ED16C856B34697C62247E19;
+			remoteInfo = Voice2Text;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		82BCB7B81FF69CEF45A19EFF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		98D3B6CBBF2949C9B96D319A /* Voice2TextApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice2TextApp.swift; sourceTree = "<group>"; };
+		AD9EC33F2FDD613C1DB59147 /* Voice2Text.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Voice2Text.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B79C7273CCE993B7792CC5FA /* Voice2Text.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Voice2Text.entitlements; sourceTree = "<group>"; };
+		E4994725B7EC577A1EE37CE3 /* Voice2TextTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Voice2TextTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		869E63D5B71A5A51BEA42E7F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F4F274C1EE7F2D652A03F453 /* FluidAudio in Frameworks */,
+				87BA662A03AA87D322836AEB /* WhisperKit in Frameworks */,
+				6E2810AF43285498E6726C58 /* KeyboardShortcuts in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1B0AA5E7AC98F9FAE9933E14 /* Voice2Text */ = {
+			isa = PBXGroup;
+			children = (
+				FB1B5846048CA4BCE3776EC6 /* App */,
+				4ABBD4ED9CA6442DDD78E5B4 /* Resources */,
+			);
+			path = Voice2Text;
+			sourceTree = "<group>";
+		};
+		31CD02CB5E148120493D5735 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AD9EC33F2FDD613C1DB59147 /* Voice2Text.app */,
+				E4994725B7EC577A1EE37CE3 /* Voice2TextTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4ABBD4ED9CA6442DDD78E5B4 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				82BCB7B81FF69CEF45A19EFF /* Info.plist */,
+				B79C7273CCE993B7792CC5FA /* Voice2Text.entitlements */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A8E1A52009EC7464A2F52C90 = {
+			isa = PBXGroup;
+			children = (
+				1B0AA5E7AC98F9FAE9933E14 /* Voice2Text */,
+				E7AEC89AEA94132D0D912737 /* Voice2TextTests */,
+				31CD02CB5E148120493D5735 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E7AEC89AEA94132D0D912737 /* Voice2TextTests */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Voice2TextTests;
+			sourceTree = "<group>";
+		};
+		FB1B5846048CA4BCE3776EC6 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				98D3B6CBBF2949C9B96D319A /* Voice2TextApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0ED16C856B34697C62247E19 /* Voice2Text */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 960FE16CA7AB596C4944A6FB /* Build configuration list for PBXNativeTarget "Voice2Text" */;
+			buildPhases = (
+				3DDA6C4CDA47CA2C03FC9568 /* Sources */,
+				869E63D5B71A5A51BEA42E7F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Voice2Text;
+			packageProductDependencies = (
+				700C69EBD1587E6F16B846CC /* FluidAudio */,
+				50B0871EA847ADF1B2A3239D /* WhisperKit */,
+				D6CFB65BA6400578A1EE33EA /* KeyboardShortcuts */,
+			);
+			productName = Voice2Text;
+			productReference = AD9EC33F2FDD613C1DB59147 /* Voice2Text.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B746B8B35D327546173CB205 /* Voice2TextTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E4F03DDF3C9786C5DBD26565 /* Build configuration list for PBXNativeTarget "Voice2TextTests" */;
+			buildPhases = (
+				03C946B8A279C9391474E64A /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CB17F7515FB1BB67BEB8CB16 /* PBXTargetDependency */,
+			);
+			name = Voice2TextTests;
+			packageProductDependencies = (
+			);
+			productName = Voice2TextTests;
+			productReference = E4994725B7EC577A1EE37CE3 /* Voice2TextTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B96CD4A27AA637771350BD4B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0ED16C856B34697C62247E19 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0A268B4046FE1F95268C5157 /* Build configuration list for PBXProject "Voice2Text" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A8E1A52009EC7464A2F52C90;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1A357818827EA2A67D07AEC0 /* XCRemoteSwiftPackageReference "FluidAudio" */,
+				925C8EDC5F8E1EE451FB7F2A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
+				5A8CC179668E2376F26E47B7 /* XCRemoteSwiftPackageReference "WhisperKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 31CD02CB5E148120493D5735 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0ED16C856B34697C62247E19 /* Voice2Text */,
+				B746B8B35D327546173CB205 /* Voice2TextTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		03C946B8A279C9391474E64A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3DDA6C4CDA47CA2C03FC9568 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87D5AB2F772BBA146A04EA2B /* Voice2TextApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CB17F7515FB1BB67BEB8CB16 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0ED16C856B34697C62247E19 /* Voice2Text */;
+			targetProxy = F8A11AD3035617A08D676F9D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2E11C0B92F4763E97178A0D6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cemreuludag.Voice2TextTests;
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Voice2Text.app/Contents/MacOS/Voice2Text";
+			};
+			name = Debug;
+		};
+		3F15113D21CB0024DA3B5C4F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		417F5E2EAB45FB2542FC7C9B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Voice2Text/Resources/Voice2Text.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2Text/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cemreuludag.Voice2Text;
+				PRODUCT_NAME = Voice2Text;
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_STRICT_CONCURRENCY = complete;
+			};
+			name = Debug;
+		};
+		A40E64026479BED10494515B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = Voice2Text/Resources/Voice2Text.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2Text/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cemreuludag.Voice2Text;
+				PRODUCT_NAME = Voice2Text;
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_STRICT_CONCURRENCY = complete;
+			};
+			name = Release;
+		};
+		AE9EAE35A27A07E2A6D550C0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cemreuludag.Voice2TextTests;
+				SDKROOT = macosx;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Voice2Text.app/Contents/MacOS/Voice2Text";
+			};
+			name = Release;
+		};
+		CEA8B1A53532BCD312AF43E5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A268B4046FE1F95268C5157 /* Build configuration list for PBXProject "Voice2Text" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CEA8B1A53532BCD312AF43E5 /* Debug */,
+				3F15113D21CB0024DA3B5C4F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		960FE16CA7AB596C4944A6FB /* Build configuration list for PBXNativeTarget "Voice2Text" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				417F5E2EAB45FB2542FC7C9B /* Debug */,
+				A40E64026479BED10494515B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E4F03DDF3C9786C5DBD26565 /* Build configuration list for PBXNativeTarget "Voice2TextTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2E11C0B92F4763E97178A0D6 /* Debug */,
+				AE9EAE35A27A07E2A6D550C0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1A357818827EA2A67D07AEC0 /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.18.7;
+			};
+		};
+		5A8CC179668E2376F26E47B7 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.1;
+			};
+		};
+		925C8EDC5F8E1EE451FB7F2A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.10.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		50B0871EA847ADF1B2A3239D /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A8CC179668E2376F26E47B7 /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+		700C69EBD1587E6F16B846CC /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1A357818827EA2A67D07AEC0 /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
+		D6CFB65BA6400578A1EE33EA /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 925C8EDC5F8E1EE451FB7F2A /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B96CD4A27AA637771350BD4B /* Project object */;
+}

@@ -1,0 +1,189 @@
+import AppKit
+import SwiftUI
+
+/// Shows the floating recording indicator while dictating (from the Mac or the watch).
+///
+/// The window never takes focus or clicks, so pasting into the app underneath keeps working.
+final class RecordingOverlayController {
+    private let dictation: DictationController
+    private let preferences: Preferences
+    private let history = LevelHistory()
+    private var panel: OverlayPanel?
+    private var levelTimer: Timer?
+    private var shownPhase: OverlayPhase?
+    private var shownStyle: OverlayStyle?
+
+    init(dictation: DictationController, preferences: Preferences) {
+        self.dictation = dictation
+        self.preferences = preferences
+    }
+
+    func start() {
+        observe()
+    }
+
+    /// Re-runs `update()` every time the dictation status, source or overlay style changes.
+    private func observe() {
+        withObservationTracking {
+            _ = dictation.status
+            _ = dictation.activeSource
+            _ = preferences.overlayStyle
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.update()
+                self?.observe()
+            }
+        }
+    }
+
+    // MARK: - Preview
+
+    @ObservationIgnored private var previewTask: Task<Void, Never>?
+
+    /// Shows `style` for a few seconds with a simulated voice, then a moment of "Transcribing".
+    /// Used when picking a style in Settings (and by `-overlayDemo <style>` for screenshots).
+    func preview(_ style: OverlayStyle, seconds: Double = 2.5) {
+        guard style != .none, dictation.status == .idle else { return }
+        previewTask?.cancel()
+        stopLevelTimer()
+        shownPhase = nil
+        show(.recording, style: style)
+        stopLevelTimer()
+        previewTask = Task { @MainActor [weak self] in
+            let start = Date()
+            while let self, !Task.isCancelled, Date().timeIntervalSince(start) < seconds {
+                let t = Date().timeIntervalSince(start)
+                // Syllable-like bursts: fast wobble under a slower envelope.
+                let rms = 0.004 + 0.12 * abs(sin(t * 9)) * (0.5 + 0.5 * sin(t * 2.3))
+                self.history.push(rms: Float(rms))
+                try? await Task.sleep(for: .milliseconds(33))
+            }
+            guard let self, !Task.isCancelled, self.dictation.status == .idle else { return }
+            self.show(.transcribing(fromWatch: false), style: style)
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled, self.dictation.status == .idle else { return }
+            self.hide()
+        }
+    }
+
+    private func update() {
+        previewTask?.cancel()
+        previewTask = nil
+        let phase: OverlayPhase? = switch dictation.status {
+        case .idle: nil
+        case .recording: .recording
+        case .transcribing: .transcribing(fromWatch: dictation.activeSource == .watch)
+        }
+        let style = preferences.overlayStyle
+        guard let phase, style != .none else { hide(); return }
+        guard phase != shownPhase || style != shownStyle else { return }
+        show(phase, style: style)
+    }
+
+    private func show(_ phase: OverlayPhase, style: OverlayStyle) {
+        let screen = Self.activeScreen()
+        if shownPhase == nil { history.reset() }
+        shownPhase = phase
+        shownStyle = style
+
+        let content: AnyView
+        let size: CGSize
+        let origin: CGPoint
+        let frame = screen.frame
+        switch style {
+        case .notch:
+            let notch = Self.notchWidth(of: screen)
+            let height = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
+            content = AnyView(NotchOverlay(history: history, phase: phase, notchWidth: notch, height: height))
+            size = CGSize(width: notch + 120, height: height)
+            origin = CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height)
+        case .panel:
+            content = AnyView(PanelOverlay(history: history, phase: phase))
+            size = CGSize(width: 332, height: 96)
+            origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
+        case .capsule, .none:
+            content = AnyView(CapsuleOverlay(history: history, phase: phase))
+            size = CGSize(width: 144, height: 74)
+            origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
+        }
+
+        let panel = self.panel ?? OverlayPanel()
+        panel.setContent(content, size: size)
+        panel.setFrameOrigin(origin)
+        panel.level = style == .notch ? .statusBar + 1 : .statusBar
+        if self.panel == nil || !panel.isVisible {
+            panel.alphaValue = 0
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
+        }
+        self.panel = panel
+
+        if phase == .recording { startLevelTimer() } else { stopLevelTimer() }
+    }
+
+    private func hide() {
+        stopLevelTimer()
+        shownPhase = nil
+        shownStyle = nil
+        guard let panel, panel.isVisible else { return }
+        NSAnimationContext.runAnimationGroup({ $0.duration = 0.2; panel.animator().alphaValue = 0 }) { [weak self] in
+            Task { @MainActor in
+                // A new dictation may have started during the fade.
+                if self?.shownPhase == nil { panel.orderOut(nil) }
+            }
+        }
+    }
+
+    private func startLevelTimer() {
+        guard levelTimer == nil else { return }
+        levelTimer = Timer.scheduledTimer(withTimeInterval: 1 / 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                self.history.push(rms: self.dictation.micLevel)
+            }
+        }
+    }
+
+    private func stopLevelTimer() {
+        levelTimer?.invalidate()
+        levelTimer = nil
+    }
+
+    /// The screen with the mouse pointer: that's where the user is looking.
+    private static func activeScreen() -> NSScreen {
+        let mouse = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    /// Width of the camera notch, or a notch-sized gap on screens without one.
+    private static func notchWidth(of screen: NSScreen) -> CGFloat {
+        if let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+            return screen.frame.width - left.width - right.width
+        }
+        return 180
+    }
+}
+
+/// Borderless, click-through panel that floats above everything on every Space and never becomes key.
+final class OverlayPanel: NSPanel {
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        ignoresMouseEvents = true
+        isReleasedWhenClosed = false
+        hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+    }
+
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    func setContent(_ view: AnyView, size: CGSize) {
+        let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        hosting.frame = CGRect(origin: .zero, size: size)
+        contentView = hosting
+        setContentSize(size)
+    }
+}

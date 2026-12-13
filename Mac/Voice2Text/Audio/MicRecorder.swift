@@ -35,6 +35,9 @@ final class MicRecorder {
         isRecording = true
     }
 
+    /// Loudness (RMS) of the most recent audio buffer, for the recording overlay. 0 when idle.
+    var level: Float { sink?.level ?? 0 }
+
     /// Stops recording and returns the captured samples.
     func stop() -> [Float] {
         guard isRecording else { return [] }
@@ -59,6 +62,9 @@ nonisolated final class SampleSink: @unchecked Sendable {
     private let converter: AVAudioConverter
     private let lock = NSLock()
     private var samples: [Float] = []
+    private var latestLevel: Float = 0
+
+    var level: Float { lock.withLock { latestLevel } }
 
     init(converter: AVAudioConverter) {
         self.converter = converter
@@ -76,7 +82,13 @@ nonisolated final class SampleSink: @unchecked Sendable {
         }
         guard error == nil, let data = output.floatChannelData else { return }
         let chunk = UnsafeBufferPointer(start: data[0], count: Int(output.frameLength))
-        lock.withLock { samples.append(contentsOf: chunk) }
+        var sum: Float = 0
+        for sample in chunk { sum += sample * sample }
+        let rms = chunk.isEmpty ? 0 : (sum / Float(chunk.count)).squareRoot()
+        lock.withLock {
+            samples.append(contentsOf: chunk)
+            latestLevel = rms
+        }
     }
 
     func drain() -> [Float] {

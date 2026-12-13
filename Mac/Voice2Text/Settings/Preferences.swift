@@ -13,6 +13,8 @@ final class Preferences {
         static let restoreClipboard = "restoreClipboard"
         static let lastUsedBundleId = "lastUsedBundleId"
         static let playSounds = "playSounds"
+        static let overlayStyle = "overlayStyle"
+        static let holdRightOptionToTalk = "holdRightOptionToTalk"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -27,6 +29,16 @@ final class Preferences {
         didSet { defaults.set(playSounds, forKey: Key.playSounds) }
     }
 
+    /// How the recording overlay looks (or `.none` to hide it).
+    var overlayStyle: OverlayStyle {
+        didSet { defaults.set(overlayStyle.rawValue, forKey: Key.overlayStyle) }
+    }
+
+    /// Hold the right ⌥ key to talk; release to stop and paste.
+    var holdRightOptionToTalk: Bool {
+        didSet { defaults.set(holdRightOptionToTalk, forKey: Key.holdRightOptionToTalk) }
+    }
+
     /// Target of the last watch dictation, returned by /v1/apps.
     var lastUsedBundleId: String? {
         didSet { defaults.set(lastUsedBundleId, forKey: Key.lastUsedBundleId) }
@@ -37,5 +49,7 @@ final class Preferences {
         restoreClipboard = defaults.bool(forKey: Key.restoreClipboard)
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
+        overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
+        holdRightOptionToTalk = defaults.object(forKey: Key.holdRightOptionToTalk) as? Bool ?? true
     }
 }

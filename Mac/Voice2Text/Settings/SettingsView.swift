@@ -15,9 +15,39 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var preferences = state.preferences
         Form {
+            Section("Recording display") {
+                HStack(spacing: 12) {
+                    ForEach(OverlayStyle.allCases) { style in
+                        Button {
+                            preferences.overlayStyle = style
+                            state.previewOverlay(style)
+                        } label: {
+                            VStack(spacing: 6) {
+                                OverlayStylePreview(style: style)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .strokeBorder(preferences.overlayStyle == style ? Color.accentColor : .secondary.opacity(0.3),
+                                                          lineWidth: preferences.overlayStyle == style ? 3 : 1)
+                                    )
+                                Text(style.title)
+                                    .font(.callout.weight(preferences.overlayStyle == style ? .semibold : .regular))
+                                    .foregroundStyle(preferences.overlayStyle == style ? .primary : .secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+
             Section("Dictation") {
-                KeyboardShortcuts.Recorder("Dictation hotkey:", name: .toggleDictation)
+                LabeledContent("Dictation hotkey") {
+                    ShortcutRecorder(name: .toggleDictation)
+                }
                 Text("Press to start, press again to stop. Or hold it down and release to stop.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Hold right ⌥ (Option) to talk", isOn: $preferences.holdRightOptionToTalk)
+                Text("Hold the right Option key while you speak; let go to paste. Needs the Accessibility permission.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Restore the previous clipboard after pasting", isOn: $preferences.restoreClipboard)
                 Text("Off: the transcript stays on the clipboard. Watch dictations always stay on the clipboard.")

@@ -27,7 +27,11 @@ final class DictationController {
         }
     }
 
+    enum Source: Equatable { case mac, watch }
+
     private(set) var status: Status = .idle
+    /// Where the current (or last) dictation came from, so the overlay can say "From watch".
+    private(set) var activeSource: Source = .mac
     private(set) var lastMessage: String?
 
     @ObservationIgnored private let models: ModelManager
@@ -52,14 +56,47 @@ final class DictationController {
         self.preferences = preferences
     }
 
+    /// Loudness of the Mac mic right now (0 when not recording).
+    var micLevel: Float { recorder.level }
+
     func registerHotkey() {
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in self?.hotkeyDown() }
         KeyboardShortcuts.onKeyUp(for: .toggleDictation) { [weak self] in self?.hotkeyUp() }
     }
 
+    // MARK: - Push-to-talk (hold right ⌥)
+
+    @ObservationIgnored private var pushToTalkActive = false
+
+    func pushToTalkDown() {
+        guard status == .idle else { return }
+        pushToTalkActive = true
+        Task { await startRecording() }
+    }
+
+    func pushToTalkUp() {
+        guard pushToTalkActive else { return }
+        pushToTalkActive = false
+        Task { await stopRecordingAndPaste() }
+    }
+
+    /// The right ⌥ key was used to type a character (e.g. ⌥E), not to talk: throw the recording away.
+    func pushToTalkCancelled() {
+        guard pushToTalkActive else { return }
+        pushToTalkActive = false
+        cancelRecording()
+    }
+
+    func cancelRecording() {
+        guard status == .recording else { return }
+        _ = recorder.stop()
+        status = .idle
+    }
+
     // MARK: - Mac (hotkey) dictation
 
     private func hotkeyDown() {
+        log.debug("Hotkey down (status: \(self.status.label))")
         keyDownAt = Date()
         switch status {
         case .idle:
@@ -97,6 +134,7 @@ final class DictationController {
         guard status == .idle else { return }
         do {
             try recorder.start()
+            activeSource = .mac
             recordingStartedAt = Date()
             status = .recording
             lastMessage = nil
@@ -169,6 +207,7 @@ extension DictationController: APIBackend {
     func dictate(_ upload: DictationUpload) async throws(APIError) -> DictationResponse {
         guard status == .idle else { throw .busy }
         guard models.isSelectedInstalled else { throw .noModel }
+        activeSource = .watch
         status = .transcribing
         defer { status = .idle }
 

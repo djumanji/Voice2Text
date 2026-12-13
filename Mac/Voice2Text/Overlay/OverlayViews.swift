@@ -1,0 +1,205 @@
+import SwiftUI
+
+/// How the floating recording indicator looks.
+enum OverlayStyle: String, CaseIterable, Identifiable {
+    case panel, notch, capsule, none
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .panel: "Panel"
+        case .notch: "Notch"
+        case .capsule: "Capsule"
+        case .none: "None"
+        }
+    }
+}
+
+/// What the overlay is showing right now.
+enum OverlayPhase: Equatable {
+    case recording
+    case transcribing(fromWatch: Bool)
+
+    var title: String {
+        switch self {
+        case .recording: "Listening"
+        case .transcribing(let fromWatch): fromWatch ? "Transcribing from watch" : "Transcribing"
+        }
+    }
+}
+
+/// Rolling window of recent mic levels (0…1), newest last. Drives the waveform bars.
+@Observable
+final class LevelHistory {
+    private(set) var values: [CGFloat]
+
+    init(count: Int = 48) {
+        values = Array(repeating: 0, count: count)
+    }
+
+    /// Takes a raw RMS level and maps it to 0…1 on a dB scale (-50 dB → 0, -10 dB → 1).
+    func push(rms: Float) {
+        let db = 20 * log10(max(rms, 0.000_01))
+        let normalized = CGFloat(min(max((db + 50) / 40, 0), 1))
+        // A little smoothing so bars don't flicker.
+        let previous = values.last ?? 0
+        values.removeFirst()
+        values.append(normalized > previous ? normalized : previous * 0.6 + normalized * 0.4)
+    }
+
+    func reset() {
+        values = Array(repeating: 0, count: values.count)
+    }
+}
+
+/// Vertical bars: live mic levels while recording, a travelling wave while transcribing.
+struct WaveformBars: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+    var barCount: Int
+    var barWidth: CGFloat = 2.5
+    var spacing: CGFloat = 2
+    var minHeight: CGFloat = 3
+    var color: Color = .primary
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            Canvas { canvas, size in
+                let time = context.date.timeIntervalSinceReferenceDate
+                let levels = Array(history.values.suffix(barCount))
+                let total = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * spacing
+                var x = (size.width - total) / 2
+                for i in 0..<barCount {
+                    let value: CGFloat
+                    switch phase {
+                    case .recording:
+                        value = i < levels.count ? levels[i] : 0
+                    case .transcribing:
+                        value = 0.25 + 0.25 * CGFloat(sin(time * 6 - Double(i) * 0.45))
+                    }
+                    let height = max(minHeight, value * size.height)
+                    let rect = CGRect(x: x, y: (size.height - height) / 2, width: barWidth, height: height)
+                    canvas.fill(Path(roundedRect: rect, cornerRadius: barWidth / 2), with: .color(color))
+                    x += barWidth + spacing
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Styles
+
+/// A card near the bottom of the screen with the app name, state and a wide waveform.
+struct PanelOverlay: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "waveform")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(.black))
+                Text("Voice2Text").font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text(phase.title)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                if phase == .recording {
+                    Circle().fill(.red).frame(width: 7, height: 7)
+                }
+            }
+            WaveformBars(history: history, phase: phase, barCount: 48, barWidth: 2.5, spacing: 2.2, minHeight: 2.5)
+                .frame(height: 22)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(width: 300)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.25)))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        .padding(16) // room for the shadow inside the window
+    }
+}
+
+/// A black pill below the notch (or at the top centre on screens without one).
+struct NotchOverlay: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+    /// Width of the camera notch; the pill extends past it on both sides.
+    let notchWidth: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image(systemName: phase == .recording ? "waveform" : "ellipsis")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(phase == .recording ? .red : .white)
+                .frame(width: 60)
+            Spacer(minLength: notchWidth)
+            WaveformBars(history: history, phase: phase, barCount: 12, barWidth: 2, spacing: 1.6, minHeight: 2, color: .white)
+                .frame(width: 60, height: height * 0.5)
+        }
+        .frame(width: notchWidth + 120, height: height)
+        .background(
+            UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10, style: .continuous)
+                .fill(.black)
+        )
+    }
+}
+
+/// A compact black capsule near the bottom of the screen.
+struct CapsuleOverlay: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+
+    var body: some View {
+        WaveformBars(history: history, phase: phase, barCount: 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
+            .frame(width: 84, height: 22)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Capsule().fill(.black))
+            .overlay(Capsule().strokeBorder(phase == .recording ? Color.red.opacity(0.7) : .white.opacity(0.2), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
+            .padding(16)
+    }
+}
+
+/// Small static previews for the Settings picker.
+struct OverlayStylePreview: View {
+    let style: OverlayStyle
+    @State private var history: LevelHistory = {
+        let h = LevelHistory()
+        for i in 0..<48 { h.push(rms: Float(0.02 + 0.12 * abs(sin(Double(i) * 0.5)))) }
+        return h
+    }()
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [.pink.opacity(0.5), .purple.opacity(0.5), .blue.opacity(0.5)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            switch style {
+            case .panel:
+                PanelOverlay(history: history, phase: .recording)
+                    .scaleEffect(0.42)
+            case .notch:
+                VStack(spacing: 0) {
+                    Rectangle().fill(.black.opacity(0.85)).frame(height: 6)
+                    NotchOverlay(history: history, phase: .recording, notchWidth: 40, height: 18)
+                        .scaleEffect(0.8, anchor: .top)
+                    Spacer()
+                }
+            case .capsule:
+                CapsuleOverlay(history: history, phase: .recording)
+                    .scaleEffect(0.7)
+            case .none:
+                Image(systemName: "eye.slash").font(.title2).foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 150, height: 86)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
