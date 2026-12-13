@@ -1,0 +1,548 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		15B0E88A4A175C973FE6AF8E /* RecordButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9458BAD14C8BF089EC818E /* RecordButton.swift */; };
+		22310C3054D80E85642564CE /* PairingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 726110851A5DE334C996B2C4 /* PairingStore.swift */; };
+		55F258BA6F2F0E2C8E5B2163 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50364C07B61EBE18DDEAE2F5 /* Models.swift */; };
+		58E570A3D8CCC639D100D1C2 /* CodeEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE1F26CED134A6AF398F0DA /* CodeEntryView.swift */; };
+		67EAB447D9027D21BC25169E /* TargetsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF645331050A6094072E2E1 /* TargetsModel.swift */; };
+		7038E59168EB10CBD8C41C89 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF83238412C51D547CC21E1 /* MainView.swift */; };
+		718D7059EF7C61853F03AECF /* RecordingMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F283D278F64F1F9FEA284EE /* RecordingMath.swift */; };
+		7554DAAA0F9AEAFFF29D4505 /* AudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93B965E5B089B43ABC779D7C /* AudioRecorder.swift */; };
+		7C39B4829B0B82DAB37A27BB /* MacClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00B5657BB7EE5D1811EB9B60 /* MacClient.swift */; };
+		7CCEC0F10258525472E557E3 /* MacClientError.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC7976173FD55673D2687593 /* MacClientError.swift */; };
+		8C04B1E1E0BBE4B90A79E17A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4E51DED91F8010CBD5C691 /* SettingsView.swift */; };
+		9AA43E4CF2D8966299F055D3 /* MacEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21D711BCE83E3BD42DD402D3 /* MacEndpoint.swift */; };
+		BE35F1390862946B05360D0C /* Voice2TextWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BAD739F26AFED0320B6CEF0 /* Voice2TextWatchApp.swift */; };
+		C00C0B1DA5FD8BACADBE6F69 /* Voice2TextComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D451904D23EFB07EC1BB0A21 /* Voice2TextComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D2D6EFE73275395B51DE9424 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A149AEBC073DA9F6F6B1A656 /* Assets.xcassets */; };
+		E1FF38BDD9969DE859A92566 /* RecordComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = B304045DCC6EB8843796F025 /* RecordComplication.swift */; };
+		E557F229295225C7B21662E9 /* StatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0BECA97553AD9A5968947D6 /* StatusView.swift */; };
+		E80FAF137AAE671B3213CE45 /* SmokeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1620749F25A6C2E4BF2028B /* SmokeTest.swift */; };
+		F09551367B664A74A2F50D84 /* DictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC42DCED5EE15F747B1723C /* DictationController.swift */; };
+		FDAA74BEEE2AC4FD05DDDE5C /* TargetPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D96D9AF09986E611727DD60 /* TargetPickerView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3CBEE40FBD5E3AEA0B5BC869 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A32F9480374539D1CBC69E1A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C6192B42C9DCA2F6D20A09F6;
+			remoteInfo = Voice2TextComplication;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1A0A04E238C0426916814826 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C00C0B1DA5FD8BACADBE6F69 /* Voice2TextComplication.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00B5657BB7EE5D1811EB9B60 /* MacClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClient.swift; sourceTree = "<group>"; };
+		21D711BCE83E3BD42DD402D3 /* MacEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacEndpoint.swift; sourceTree = "<group>"; };
+		39B64C4146ABD13C20D9236C /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		3BAD739F26AFED0320B6CEF0 /* Voice2TextWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice2TextWatchApp.swift; sourceTree = "<group>"; };
+		4F283D278F64F1F9FEA284EE /* RecordingMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingMath.swift; sourceTree = "<group>"; };
+		50364C07B61EBE18DDEAE2F5 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		51B2F19C85A7E5DB6792817D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		5347073B18D7997865D672E1 /* Voice2TextWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Voice2TextWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6AC42DCED5EE15F747B1723C /* DictationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationController.swift; sourceTree = "<group>"; };
+		6EF83238412C51D547CC21E1 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
+		726110851A5DE334C996B2C4 /* PairingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingStore.swift; sourceTree = "<group>"; };
+		7D96D9AF09986E611727DD60 /* TargetPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetPickerView.swift; sourceTree = "<group>"; };
+		7DE1F26CED134A6AF398F0DA /* CodeEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeEntryView.swift; sourceTree = "<group>"; };
+		88042966E8934FB0679FA458 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		93B965E5B089B43ABC779D7C /* AudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRecorder.swift; sourceTree = "<group>"; };
+		9B4E51DED91F8010CBD5C691 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A149AEBC073DA9F6F6B1A656 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1620749F25A6C2E4BF2028B /* SmokeTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeTest.swift; sourceTree = "<group>"; };
+		B304045DCC6EB8843796F025 /* RecordComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordComplication.swift; sourceTree = "<group>"; };
+		BD9458BAD14C8BF089EC818E /* RecordButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordButton.swift; sourceTree = "<group>"; };
+		C0BECA97553AD9A5968947D6 /* StatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusView.swift; sourceTree = "<group>"; };
+		D451904D23EFB07EC1BB0A21 /* Voice2TextComplication.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Voice2TextComplication.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		DC7976173FD55673D2687593 /* MacClientError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacClientError.swift; sourceTree = "<group>"; };
+		FFF645331050A6094072E2E1 /* TargetsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TargetsModel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		50F1DDC95AB6E2EC03FDB3C8 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				6EF83238412C51D547CC21E1 /* MainView.swift */,
+				BD9458BAD14C8BF089EC818E /* RecordButton.swift */,
+				C0BECA97553AD9A5968947D6 /* StatusView.swift */,
+				7D96D9AF09986E611727DD60 /* TargetPickerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		75F21EDF1B614EC40A0844C7 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				7DE1F26CED134A6AF398F0DA /* CodeEntryView.swift */,
+				726110851A5DE334C996B2C4 /* PairingStore.swift */,
+				9B4E51DED91F8010CBD5C691 /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		80CE58A6063D2D740B1B9C89 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				39B64C4146ABD13C20D9236C /* Base.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		96689564455EABCEDFB1818C = {
+			isa = PBXGroup;
+			children = (
+				80CE58A6063D2D740B1B9C89 /* Config */,
+				F34DFFF23CC00AF439E374E0 /* Voice2TextComplication */,
+				C0BDB08ED5DC89DFA3CE6C58 /* Voice2TextWatch */,
+				D54C83CFC96CE404D460DEE0 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C0BDB08ED5DC89DFA3CE6C58 /* Voice2TextWatch */ = {
+			isa = PBXGroup;
+			children = (
+				A149AEBC073DA9F6F6B1A656 /* Assets.xcassets */,
+				51B2F19C85A7E5DB6792817D /* Info.plist */,
+				C6DA453C29BA57391930879B /* API */,
+				FD42C41DA62E6FF51CEBAA05 /* App */,
+				D87DADBA86ECBE2922F103FF /* Recording */,
+				75F21EDF1B614EC40A0844C7 /* Settings */,
+				50F1DDC95AB6E2EC03FDB3C8 /* Views */,
+			);
+			path = Voice2TextWatch;
+			sourceTree = "<group>";
+		};
+		C6DA453C29BA57391930879B /* API */ = {
+			isa = PBXGroup;
+			children = (
+				00B5657BB7EE5D1811EB9B60 /* MacClient.swift */,
+				DC7976173FD55673D2687593 /* MacClientError.swift */,
+				21D711BCE83E3BD42DD402D3 /* MacEndpoint.swift */,
+				50364C07B61EBE18DDEAE2F5 /* Models.swift */,
+			);
+			path = API;
+			sourceTree = "<group>";
+		};
+		D54C83CFC96CE404D460DEE0 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D451904D23EFB07EC1BB0A21 /* Voice2TextComplication.appex */,
+				5347073B18D7997865D672E1 /* Voice2TextWatch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D87DADBA86ECBE2922F103FF /* Recording */ = {
+			isa = PBXGroup;
+			children = (
+				93B965E5B089B43ABC779D7C /* AudioRecorder.swift */,
+				4F283D278F64F1F9FEA284EE /* RecordingMath.swift */,
+				B1620749F25A6C2E4BF2028B /* SmokeTest.swift */,
+			);
+			path = Recording;
+			sourceTree = "<group>";
+		};
+		F34DFFF23CC00AF439E374E0 /* Voice2TextComplication */ = {
+			isa = PBXGroup;
+			children = (
+				88042966E8934FB0679FA458 /* Info.plist */,
+				B304045DCC6EB8843796F025 /* RecordComplication.swift */,
+			);
+			path = Voice2TextComplication;
+			sourceTree = "<group>";
+		};
+		FD42C41DA62E6FF51CEBAA05 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				6AC42DCED5EE15F747B1723C /* DictationController.swift */,
+				FFF645331050A6094072E2E1 /* TargetsModel.swift */,
+				3BAD739F26AFED0320B6CEF0 /* Voice2TextWatchApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		6ECC1E13A84FEAC1B376F4B3 /* Voice2TextWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2758690412C6A5BE2015D41E /* Build configuration list for PBXNativeTarget "Voice2TextWatch" */;
+			buildPhases = (
+				84B9FA847B432D53162D73E3 /* Sources */,
+				C5F3A4CAA28645200B0D685C /* Resources */,
+				1A0A04E238C0426916814826 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F36A79ED90EDA1C0B2897DA9 /* PBXTargetDependency */,
+			);
+			name = Voice2TextWatch;
+			packageProductDependencies = (
+			);
+			productName = Voice2TextWatch;
+			productReference = 5347073B18D7997865D672E1 /* Voice2TextWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C6192B42C9DCA2F6D20A09F6 /* Voice2TextComplication */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 140B9587F608A076C1E4BA98 /* Build configuration list for PBXNativeTarget "Voice2TextComplication" */;
+			buildPhases = (
+				3D07AFD2521F14E3F23B21B0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Voice2TextComplication;
+			packageProductDependencies = (
+			);
+			productName = Voice2TextComplication;
+			productReference = D451904D23EFB07EC1BB0A21 /* Voice2TextComplication.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A32F9480374539D1CBC69E1A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					6ECC1E13A84FEAC1B376F4B3 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					C6192B42C9DCA2F6D20A09F6 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = F2218B79DB4ECA39697A4C37 /* Build configuration list for PBXProject "Voice2TextWatch" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 96689564455EABCEDFB1818C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D54C83CFC96CE404D460DEE0 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				6ECC1E13A84FEAC1B376F4B3 /* Voice2TextWatch */,
+				C6192B42C9DCA2F6D20A09F6 /* Voice2TextComplication */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C5F3A4CAA28645200B0D685C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D2D6EFE73275395B51DE9424 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3D07AFD2521F14E3F23B21B0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E1FF38BDD9969DE859A92566 /* RecordComplication.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84B9FA847B432D53162D73E3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7554DAAA0F9AEAFFF29D4505 /* AudioRecorder.swift in Sources */,
+				58E570A3D8CCC639D100D1C2 /* CodeEntryView.swift in Sources */,
+				F09551367B664A74A2F50D84 /* DictationController.swift in Sources */,
+				7C39B4829B0B82DAB37A27BB /* MacClient.swift in Sources */,
+				7CCEC0F10258525472E557E3 /* MacClientError.swift in Sources */,
+				9AA43E4CF2D8966299F055D3 /* MacEndpoint.swift in Sources */,
+				7038E59168EB10CBD8C41C89 /* MainView.swift in Sources */,
+				55F258BA6F2F0E2C8E5B2163 /* Models.swift in Sources */,
+				22310C3054D80E85642564CE /* PairingStore.swift in Sources */,
+				15B0E88A4A175C973FE6AF8E /* RecordButton.swift in Sources */,
+				718D7059EF7C61853F03AECF /* RecordingMath.swift in Sources */,
+				8C04B1E1E0BBE4B90A79E17A /* SettingsView.swift in Sources */,
+				E80FAF137AAE671B3213CE45 /* SmokeTest.swift in Sources */,
+				E557F229295225C7B21662E9 /* StatusView.swift in Sources */,
+				FDAA74BEEE2AC4FD05DDDE5C /* TargetPickerView.swift in Sources */,
+				67EAB447D9027D21BC25169E /* TargetsModel.swift in Sources */,
+				BE35F1390862946B05360D0C /* Voice2TextWatchApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		F36A79ED90EDA1C0B2897DA9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C6192B42C9DCA2F6D20A09F6 /* Voice2TextComplication */;
+			targetProxy = 3CBEE40FBD5E3AEA0B5BC869 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1F4433F6D23BC771ECF8E220 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 39B64C4146ABD13C20D9236C /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		340EF49EBDF5D8E969E84C42 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2TextComplication/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication";
+				PRODUCT_NAME = Voice2TextComplication;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		3671F7BD3462FD5299F88C96 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 39B64C4146ABD13C20D9236C /* Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
+		864BA46C7D56E02DB88B65AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2TextWatch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch";
+				PRODUCT_NAME = Voice2Text;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		B2D3593EFB92530718CB2A77 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2TextWatch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch";
+				PRODUCT_NAME = Voice2Text;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
+		C12D0C604DE5CBE02CF3520C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Voice2TextComplication/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication";
+				PRODUCT_NAME = Voice2TextComplication;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		140B9587F608A076C1E4BA98 /* Build configuration list for PBXNativeTarget "Voice2TextComplication" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C12D0C604DE5CBE02CF3520C /* Debug */,
+				340EF49EBDF5D8E969E84C42 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2758690412C6A5BE2015D41E /* Build configuration list for PBXNativeTarget "Voice2TextWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				864BA46C7D56E02DB88B65AB /* Debug */,
+				B2D3593EFB92530718CB2A77 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F2218B79DB4ECA39697A4C37 /* Build configuration list for PBXProject "Voice2TextWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F4433F6D23BC771ECF8E220 /* Debug */,
+				3671F7BD3462FD5299F88C96 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A32F9480374539D1CBC69E1A /* Project object */;
+}

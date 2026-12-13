@@ -1,0 +1,80 @@
+name: Voice2TextWatch
+options:
+  bundleIdPrefix: com.cemreuludag
+  deploymentTarget:
+    watchOS: "10.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: NO
+
+targets:
+  Voice2TextWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: Voice2TextWatch
+    dependencies:
+      - target: Voice2TextComplication
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: Voice2Text
+        PRODUCT_BUNDLE_IDENTIFIER: $(V2T_BUNDLE_ID_PREFIX).voice2text.watch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+    info:
+      path: Voice2TextWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Voice2Text
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKWatchOnly: true
+        NSMicrophoneUsageDescription: Voice2Text records your voice and sends it to your Mac to be transcribed.
+        NSLocalNetworkUsageDescription: Voice2Text sends your recordings to the Voice2Text app on your Mac over your home network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
+            CFBundleURLSchemes: [voice2text]
+
+  Voice2TextComplication:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: Voice2TextComplication
+    settings:
+      base:
+        PRODUCT_NAME: Voice2TextComplication
+        PRODUCT_BUNDLE_IDENTIFIER: $(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+    info:
+      path: Voice2TextComplication/Info.plist
+      properties:
+        CFBundleDisplayName: Voice2Text
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+schemes:
+  Voice2TextWatch:
+    build:
+      targets:
+        Voice2TextWatch: all
+    run:
+      config: Debug
+    archive:
+      config: Release

@@ -15,7 +15,7 @@ All transcription runs on the Mac with open-source / on-device models. No cloud.
 
 - **Mac menu-bar app** (SwiftUI)
   - Global hotkey dictation
-  - Local HTTP server the watch talks to (Mac address shared via iCloud)
+  - Local HTTP server the watch talks to (one-time pairing: Mac name + 6-digit code; see docs/API.md)
   - Pastes into the chosen app (needs Accessibility permission); also copies to the clipboard
   - Model catalog: install / use / delete (Apple SpeechAnalyzer, Parakeet via FluidAudio, Whisper via WhisperKit, …)
   - History (search, copy, re-paste)
@@ -34,5 +34,5 @@ All transcription runs on the Mac with open-source / on-device models. No cloud.
 ## Requirements
 
 - macOS 26+ on Apple Silicon, Xcode 26+
-- Apple Watch on watchOS 10+, signed into the same iCloud account as the Mac
+- Apple Watch on watchOS 10+, on the same home network as the Mac
 - Free Apple developer account works, but the watch app must be reinstalled from Xcode every 7 days

@@ -1,0 +1,7 @@
+// Shared build settings. Personal overrides (your Team ID, a unique bundle ID prefix)
+// go in Config/Local.xcconfig, which is git-ignored. See Watch/README.md.
+
+V2T_BUNDLE_ID_PREFIX = com.cemreuludag
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
