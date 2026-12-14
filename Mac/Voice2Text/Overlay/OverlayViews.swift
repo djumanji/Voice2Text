@@ -203,3 +203,98 @@ struct OverlayStylePreview: View {
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
+
+// MARK: - Transcript card
+
+/// Shown when a transcript couldn't be pasted (no text field selected, no permission…):
+/// the text, plus Copy and close. Styled to match the chosen recording display.
+struct TranscriptCardView: View {
+    let card: DictationController.TranscriptCard
+    let style: OverlayStyle
+    var onClose: () -> Void
+    var onHover: (Bool) -> Void
+
+    @State private var copied = false
+
+    private var dark: Bool { style == .capsule || style == .notch }
+
+    private var title: String {
+        let reason = switch card.outcome {
+        case .noTextField: "No text field selected"
+        case .failed: "Couldn't paste"
+        case .pasted: "Pasted"
+        }
+        return card.fromWatch ? "From watch · \(reason)" : reason
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: card.fromWatch ? "applewatch" : "waveform")
+                    .font(.system(size: 11, weight: .bold))
+                Text(title).font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                        .frame(width: 18, height: 18)
+                        .background(.secondary.opacity(0.2), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Dismiss")
+            }
+            .foregroundStyle(dark ? Color.white.opacity(0.8) : .secondary)
+
+            Text(card.text)
+                .font(.system(size: 14))
+                .foregroundStyle(dark ? .white : .primary)
+                .lineLimit(8)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack {
+                Text("Also on your clipboard")
+                    .font(.system(size: 11))
+                    .foregroundStyle(dark ? Color.white.opacity(0.55) : .secondary)
+                Spacer()
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(card.text, forType: .string)
+                    copied = true
+                    Task {
+                        try? await Task.sleep(for: .seconds(0.8))
+                        onClose()
+                    }
+                } label: {
+                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .foregroundStyle(.white)
+                        .background(copied ? Color.green : Color.accentColor, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut("c", modifiers: .command)
+            }
+        }
+        .padding(14)
+        .frame(width: 380)
+        .background { background }
+        .onHover(perform: onHover)
+        .padding(style == .notch ? 0 : 16) // room for the shadow
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        switch style {
+        case .notch:
+            UnevenRoundedRectangle(bottomLeadingRadius: 18, bottomTrailingRadius: 18, style: .continuous).fill(.black)
+        case .capsule:
+            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.black)
+                .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
+        case .panel, .none:
+            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.regularMaterial)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.25)))
+                .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        }
+    }
+}

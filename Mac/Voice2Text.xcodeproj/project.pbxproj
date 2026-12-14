@@ -16,6 +16,7 @@
 		1F4216FD443282B030F8BAA1 /* ModelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2799A67513ECF6D5AA0C453A /* ModelsView.swift */; };
 		27A028A8E5486C0D8A4C38E2 /* ModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D4935543EBA0D11F86B978 /* ModelManager.swift */; };
 		2DEB725333F291D2A9A7978A /* HTTPMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945C6468148DE10193FBFFBC /* HTTPMessage.swift */; };
+		2EE7002D01B06D3EACA127B6 /* FocusInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1D6F23782258E72B5DDF7F /* FocusInspector.swift */; };
 		3B5BE046D499CA9D796576EC /* ModifierKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBC2B7F2EF3381501A2DDCC /* ModifierKeyTests.swift */; };
 		4E496156CF6BCFA5BB445CF1 /* WhisperKitEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 385C682C4DD010BD7A1DE4E5 /* WhisperKitEngine.swift */; };
 		54599DCCD75EAA1ABC0EDFA9 /* Paster.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6606E1F4ECFA6BC4D166127 /* Paster.swift */; };
@@ -82,6 +83,7 @@
 		1435473880A9DA9190369B3A /* HTTPRequestParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPRequestParserTests.swift; sourceTree = "<group>"; };
 		14906DDDBFFE4F49136D8769 /* AppTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTrackerTests.swift; sourceTree = "<group>"; };
 		1954C6B34149CD017E2A15A8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		1F1D6F23782258E72B5DDF7F /* FocusInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusInspector.swift; sourceTree = "<group>"; };
 		2799A67513ECF6D5AA0C453A /* ModelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsView.swift; sourceTree = "<group>"; };
 		385C682C4DD010BD7A1DE4E5 /* WhisperKitEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperKitEngine.swift; sourceTree = "<group>"; };
 		393C87F28681923AA83E7A03 /* AudioFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioFormat.swift; sourceTree = "<group>"; };
@@ -250,6 +252,7 @@
 			isa = PBXGroup;
 			children = (
 				42226890585C38BAB067204B /* DictationController.swift */,
+				1F1D6F23782258E72B5DDF7F /* FocusInspector.swift */,
 				8A38F3F6471AB6EC4A4D4125 /* ModifierShortcut.swift */,
 				E6606E1F4ECFA6BC4D166127 /* Paster.swift */,
 			);
@@ -456,6 +459,7 @@
 				A0CBB229E556EB1026CDDD6E /* DashboardView.swift in Sources */,
 				8D0BA4315BBC4755C10998F9 /* DictationController.swift in Sources */,
 				1817968B0AAFF7AD369CD9D8 /* DictationRecord.swift in Sources */,
+				2EE7002D01B06D3EACA127B6 /* FocusInspector.swift in Sources */,
 				2DEB725333F291D2A9A7978A /* HTTPMessage.swift in Sources */,
 				988439F45E5F38992383DFF1 /* HTTPRequestParser.swift in Sources */,
 				82373B168E9B703BC06BF14D /* HTTPServer.swift in Sources */,

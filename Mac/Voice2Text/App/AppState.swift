@@ -83,6 +83,10 @@ final class AppState {
         syncModifierShortcut()
         overlay.start()
         syncDockIcon()
+        if let style = (Self.launchArgument("cardDemo") as? String).flatMap(OverlayStyle.init(rawValue:)) {
+            preferences.overlayStyle = style
+            dictation.showDemoCard()
+        }
         if let demo = (Self.launchArgument("overlayDemo") as? String).flatMap(OverlayStyle.init(rawValue:)) {
             overlay.preview(demo, seconds: 6)
         }

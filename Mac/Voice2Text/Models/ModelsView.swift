@@ -249,29 +249,24 @@ private struct Badge: View {
     }
 }
 
-/// A rounded tile in the maker's colours (no third-party logos are bundled).
+/// The maker's logo on a white tile (logos from each maker's Hugging Face organisation),
+/// or a neutral waveform for makers without one.
 private struct VendorIcon: View {
     let vendor: String
 
     var body: some View {
-        let (symbol, color) = Self.style(for: vendor)
-        Image(systemName: symbol)
-            .font(.system(size: 20, weight: .semibold))
-            .foregroundStyle(color)
-            .frame(width: 44, height: 44)
-            .background(.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.black.opacity(0.08)))
-            .help(vendor)
-    }
-
-    private static func style(for vendor: String) -> (String, Color) {
-        switch vendor.lowercased() {
-        case "nvidia": ("waveform.path.ecg", Color(red: 0.46, green: 0.73, blue: 0))
-        case "openai": ("circle.hexagongrid.fill", .black)
-        case "cohere": ("circle.grid.2x2.fill", Color(red: 0.22, green: 0.35, blue: 0.3))
-        case "apple": ("apple.logo", .black)
-        case "conway research": ("pawprint.fill", Color(red: 0.55, green: 0.35, blue: 0.2))
-        default: ("waveform", .gray)
+        Group {
+            switch vendor.lowercased() {
+            case "nvidia": Image("logo-nvidia").resizable().scaledToFit().padding(6)
+            case "openai": Image("logo-openai").resizable().scaledToFit().padding(7)
+            case "cohere": Image("logo-cohere").resizable().scaledToFit().padding(5)
+            case "apple": Image(systemName: "apple.logo").font(.system(size: 22)).foregroundStyle(.black)
+            default: Image(systemName: "waveform").font(.system(size: 20, weight: .semibold)).foregroundStyle(.gray)
+            }
         }
+        .frame(width: 44, height: 44)
+        .background(.white, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.black.opacity(0.08)))
+        .help(vendor)
     }
 }

@@ -19,22 +19,36 @@ enum Accessibility {
     }
 }
 
+/// What happened to a transcript.
+enum PasteOutcome: Equatable {
+    case pasted
+    /// Nothing that takes text had focus, so we didn't paste (the text is on the clipboard).
+    case noTextField
+    /// Couldn't paste: no Accessibility permission, or the app quit (the text is on the clipboard).
+    case failed
+
+    var pasted: Bool { self == .pasted }
+}
+
 /// Puts text on the clipboard and pastes it with a synthetic ⌘V.
 enum Paster {
-    /// Copies `text`, brings `app` forward (if given) and posts ⌘V.
-    /// Returns false when the text was only copied (no Accessibility permission, app gone, …).
-    static func paste(_ text: String, into app: NSRunningApplication?, restoreClipboardAfter: Bool = false) async -> Bool {
+    /// Copies `text`, brings `app` forward (if given) and posts ⌘V — unless `onlyIntoTextField`
+    /// and the focused element clearly can't take text.
+    static func paste(_ text: String, into app: NSRunningApplication?, restoreClipboardAfter: Bool = false,
+                      onlyIntoTextField: Bool = false) async -> PasteOutcome {
         let pasteboard = NSPasteboard.general
         let previous = restoreClipboardAfter ? pasteboard.string(forType: .string) : nil
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
 
-        guard Accessibility.isTrusted else { return false }
+        guard Accessibility.isTrusted else { return .failed }
 
         if let app {
-            guard !app.isTerminated else { return false }
-            guard await activate(app) else { return false }
+            guard !app.isTerminated else { return .failed }
+            guard await activate(app) else { return .failed }
         }
+
+        if onlyIntoTextField, FocusInspector.focus() == .notEditable { return .noTextField }
 
         postCommandV()
 
@@ -48,7 +62,7 @@ enum Paster {
                 }
             }
         }
-        return true
+        return .pasted
     }
 
     /// Activates `app` and waits (≥ 250 ms, up to ~1.5 s) until it is frontmost.

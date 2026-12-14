@@ -27,6 +27,7 @@ final class RecordingOverlayController {
         withObservationTracking {
             _ = dictation.status
             _ = dictation.activeSource
+            _ = dictation.card
             _ = preferences.overlayStyle
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -75,6 +76,10 @@ final class RecordingOverlayController {
         case .transcribing: .transcribing(fromWatch: dictation.activeSource == .watch)
         }
         let style = preferences.overlayStyle
+        if phase == nil, let card = dictation.card {
+            showCard(card, style: style)
+            return
+        }
         guard let phase, style != .none else { hide(); return }
         guard phase != shownPhase || style != shownStyle else { return }
         show(phase, style: style)
@@ -107,7 +112,10 @@ final class RecordingOverlayController {
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         }
 
+        shownCard = nil
+        cardTimer?.cancel()
         let panel = self.panel ?? OverlayPanel()
+        panel.setInteractive(false)
         panel.setContent(content, size: size)
         panel.setFrameOrigin(origin)
         panel.level = style == .notch ? .statusBar + 1 : .statusBar
@@ -121,7 +129,60 @@ final class RecordingOverlayController {
         if phase == .recording { startLevelTimer() } else { stopLevelTimer() }
     }
 
+    // MARK: - Transcript card
+
+    @ObservationIgnored private var shownCard: DictationController.TranscriptCard.ID?
+    @ObservationIgnored private var cardTimer: Task<Void, Never>?
+    @ObservationIgnored private var cardHovered = false
+    /// The card goes away on its own after this long (the countdown pauses while the mouse is over it).
+    private static let cardLifetime: Duration = .seconds(15)
+
+    private func showCard(_ card: DictationController.TranscriptCard, style: OverlayStyle) {
+        guard shownCard != card.id else { return }
+        stopLevelTimer()
+        shownPhase = nil
+        shownStyle = nil
+        shownCard = card.id
+        cardHovered = false
+
+        let screen = Self.activeScreen()
+        let view = TranscriptCardView(
+            card: card, style: style,
+            onClose: { [weak self] in self?.dictation.dismissCard() },
+            onHover: { [weak self] hovering in
+                self?.cardHovered = hovering
+                if !hovering { self?.startCardTimer() }
+            })
+        let panel = self.panel ?? OverlayPanel()
+        panel.setInteractive(true)
+        let size = panel.setFittingContent(AnyView(view))
+        let frame = screen.frame
+        let origin = style == .notch
+            ? CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height)
+            : CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
+        panel.setFrameOrigin(origin)
+        panel.level = style == .notch ? .statusBar + 1 : .statusBar
+        if !panel.isVisible || panel.alphaValue < 1 {
+            panel.alphaValue = 0
+            panel.orderFrontRegardless()
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
+        }
+        self.panel = panel
+        startCardTimer()
+    }
+
+    private func startCardTimer() {
+        cardTimer?.cancel()
+        cardTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: Self.cardLifetime)
+            guard let self, !Task.isCancelled, !self.cardHovered else { return }
+            self.dictation.dismissCard()
+        }
+    }
+
     private func hide() {
+        cardTimer?.cancel()
+        shownCard = nil
         stopLevelTimer()
         shownPhase = nil
         shownStyle = nil
@@ -177,8 +238,28 @@ final class OverlayPanel: NSPanel {
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
     }
 
-    override var canBecomeKey: Bool { false }
+    private var interactive = false
+
+    // Becoming key in a non-activating panel doesn't activate Voice2Text, so the app underneath
+    // stays in front; it just lets the card's buttons take clicks.
+    override var canBecomeKey: Bool { interactive }
     override var canBecomeMain: Bool { false }
+
+    /// Click-through while recording; clickable for the transcript card.
+    func setInteractive(_ on: Bool) {
+        interactive = on
+        ignoresMouseEvents = !on
+    }
+
+    /// Sizes the panel to the view's natural size and returns it.
+    func setFittingContent(_ view: AnyView) -> CGSize {
+        let hosting = NSHostingView(rootView: view)
+        let size = hosting.fittingSize
+        hosting.frame = CGRect(origin: .zero, size: size)
+        contentView = hosting
+        setContentSize(size)
+        return size
+    }
 
     func setContent(_ view: AnyView, size: CGSize) {
         let hosting = NSHostingView(rootView: view.frame(width: size.width, height: size.height))

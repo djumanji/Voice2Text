@@ -29,7 +29,24 @@ final class DictationController {
 
     enum Source: Equatable { case mac, watch }
 
+    /// A transcript that wasn't pasted, shown in the overlay with a Copy button.
+    struct TranscriptCard: Equatable, Identifiable {
+        let id = UUID()
+        let text: String
+        let fromWatch: Bool
+        let outcome: PasteOutcome
+    }
+
     private(set) var status: Status = .idle
+    private(set) var card: TranscriptCard?
+
+    func dismissCard() { card = nil }
+
+    /// `-cardDemo <style>`: shows a sample card (for screenshots).
+    func showDemoCard() {
+        card = TranscriptCard(text: "Remind me to send the quarterly numbers to Sam before Friday, and book the dentist for next week.",
+                              fromWatch: true, outcome: .noTextField)
+    }
     /// Where the current (or last) dictation came from, so the overlay can say "From watch".
     private(set) var activeSource: Source = .mac
     private(set) var lastMessage: String?
@@ -137,6 +154,7 @@ final class DictationController {
             activeSource = .mac
             recordingStartedAt = Date()
             status = .recording
+            card = nil
             lastMessage = nil
             playSound("Tink")
         } catch {
@@ -161,8 +179,14 @@ final class DictationController {
             let target = front?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : front
             history.add(text: text, durationSec: duration, source: .mac,
                         targetAppName: target?.localizedName, targetBundleId: target?.bundleIdentifier, modelId: modelId)
-            let pasted = await Paster.paste(text, into: nil, restoreClipboardAfter: preferences.restoreClipboard)
-            lastMessage = pasted ? nil : "Copied to clipboard (allow Accessibility to paste automatically)."
+            let outcome = await Paster.paste(text, into: nil, restoreClipboardAfter: preferences.restoreClipboard,
+                                             onlyIntoTextField: true)
+            switch outcome {
+            case .pasted: lastMessage = nil
+            case .noTextField: lastMessage = "No text field selected — copied to the clipboard."
+            case .failed: lastMessage = "Copied to clipboard (allow Accessibility to paste automatically)."
+            }
+            if outcome != .pasted { card = TranscriptCard(text: text, fromWatch: false, outcome: outcome) }
         } catch {
             report("Transcription failed: \(error.localizedDescription)")
         }
@@ -187,7 +211,7 @@ final class DictationController {
         // Our own window is in front when the user clicks the button; hide it so the previous app gets focus.
         if target == nil { NSApp.hide(nil) }
         try? await Task.sleep(for: .milliseconds(200))
-        return await Paster.paste(record.text, into: target)
+        return await Paster.paste(record.text, into: target).pasted
     }
 }
 
@@ -208,6 +232,7 @@ extension DictationController: APIBackend {
         guard status == .idle else { throw .busy }
         guard models.isSelectedInstalled else { throw .noModel }
         activeSource = .watch
+        card = nil
         status = .transcribing
         defer { status = .idle }
 
@@ -254,16 +279,20 @@ extension DictationController: APIBackend {
                                  targetAppName: targetName, targetBundleId: targetBundleId, modelId: modelId)
 
         // A requested app that isn't running can't receive the paste; the text is still copied.
-        let pasted: Bool
+        let outcome: PasteOutcome
         if upload.targetBundleId != nil, app == nil {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            pasted = false
+            outcome = .failed
         } else {
-            pasted = await Paster.paste(text, into: app)
+            outcome = await Paster.paste(text, into: app, onlyIntoTextField: true)
         }
+        let pasted = outcome.pasted
 
-        if !pasted { lastMessage = "Watch dictation copied to the clipboard (couldn't paste)." }
+        if !pasted {
+            lastMessage = "Watch dictation copied to the clipboard (couldn't paste)."
+            card = TranscriptCard(text: text, fromWatch: true, outcome: outcome)
+        }
         return DictationResponse(
             id: record.id.uuidString, text: text, words: record.words,
             durationSec: TextStats.rounded(duration, places: 2), wpm: TextStats.rounded(record.wpm),
