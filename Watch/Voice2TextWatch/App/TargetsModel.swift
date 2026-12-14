@@ -8,6 +8,8 @@ final class TargetsModel {
     private(set) var apps: [MacApp] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String?
+    /// nil until the first answer; true when the Mac answered the last request.
+    private(set) var isReachable: Bool?
 
     @ObservationIgnored private let store: PairingStore
 
@@ -31,6 +33,7 @@ final class TargetsModel {
             let response = try await client.apps()
             apps = response.apps
             errorMessage = nil
+            isReachable = true
             if store.target == nil,
                let last = response.lastUsedBundleId,
                let app = response.apps.first(where: { $0.bundleId == last }) {
@@ -38,6 +41,7 @@ final class TargetsModel {
             }
         } catch {
             errorMessage = MacClientError.from(error).userMessage
+            isReachable = false
         }
     }
 }

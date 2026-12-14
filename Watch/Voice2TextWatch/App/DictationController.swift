@@ -131,6 +131,14 @@ final class DictationController {
         phase = .idle
     }
 
+    /// Leave the result / saved / error screen and go back to the idle screen.
+    func acknowledge() {
+        switch phase {
+        case .done, .saved, .failed: phase = .idle
+        default: break
+        }
+    }
+
     func retry() {
         guard let pending, !isBusy else { return }
         phase = .sending

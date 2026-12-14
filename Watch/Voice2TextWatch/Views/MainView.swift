@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Target row, record button, status. Scroll with the Digital Crown to read the transcript.
+/// Idle: app strip + big Dictate button. Recording: listening animation. Then Sending → Sent.
 struct MainView: View {
     let store: PairingStore
     let dictation: DictationController
@@ -8,117 +8,171 @@ struct MainView: View {
 
     @State private var showSettings = false
     @State private var showQueue = false
+    @State private var stripIndex = 0
+
+    private var items: [TargetChoice] {
+        AppStrip.items(apps: targets.apps, saved: store.target)
+    }
+
+    private var destination: String {
+        AppStrip.title(store.target ?? .frontmost)
+    }
 
     var body: some View {
         NavigationStack {
-            Group {
-                if dictation.recorder.isRecording {
-                    recordingLayout
-                } else {
-                    idleLayout
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $showSettings) {
+                    SettingsView(store: store)
                 }
-            }
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    if !dictation.recorder.isRecording {
-                        Button {
-                            showSettings = true
-                        } label: {
-                            Image(systemName: "gearshape")
-                        }
-                        .accessibilityLabel("Settings")
-                    }
+                .navigationDestination(isPresented: $showQueue) {
+                    QueueListView(queue: dictation.queue) { showSettings = true }
                 }
-                ToolbarItem(placement: .topBarLeading) {
-                    if dictation.recorder.isRecording {
-                        Button(role: .destructive) {
-                            dictation.cancelRecording()
-                        } label: {
-                            Image(systemName: "xmark")
-                        }
-                        .accessibilityLabel("Cancel recording")
-                    }
-                }
-            }
-            .navigationDestination(isPresented: $showSettings) {
-                SettingsView(store: store)
-            }
-            .navigationDestination(isPresented: $showQueue) {
-                QueueListView(queue: dictation.queue) { showSettings = true }
-            }
         }
         .task(id: store.host + store.code) { await targets.load() }
+        .task(id: dictation.phase) { await autoReturn() }
+        .onChange(of: dictation.phase) { _, phase in
+            if phase == .idle { Task { await targets.load() } }
+        }
         #if DEBUG
         .onAppear { if UserDefaults.standard.bool(forKey: "V2TShowQueue") { showQueue = true } }
         #endif
     }
 
-    /// Timer + stop button + meter on top, live words below (newest at the bottom).
-    private var recordingLayout: some View {
+    @ViewBuilder private var content: some View {
+        if dictation.recorder.isRecording {
+            RecordingView(dictation: dictation, destination: destination)
+        } else {
+            switch dictation.phase {
+            case .idle, .recording:
+                idle
+            case .sending, .transcribing:
+                OutcomeView(stage: .working, title: nil, caption: "→ \(destination)") { EmptyView() }
+            case .done(let result):
+                OutcomeView(stage: result.pasted ? .success : .saved, title: result.sentLine, caption: result.wpmLine) { EmptyView() }
+                    .onTapGesture { dictation.acknowledge() }
+            case .saved:
+                OutcomeView(stage: .saved, title: "Saved, will send later", caption: "→ \(destination)") { EmptyView() }
+                    .onTapGesture { dictation.acknowledge() }
+            case .failed(let message, let canRetry, let needsSettings):
+                OutcomeView(stage: .warning, title: nil, caption: message) {
+                    failedButtons(canRetry: canRetry, needsSettings: needsSettings)
+                }
+            }
+        }
+    }
+
+    // MARK: idle
+
+    private var idle: some View {
         VStack(spacing: 4) {
-            HStack(spacing: 8) {
-                Text(RecordingMath.elapsedString(dictation.recorder.elapsed))
-                    .font(.title3.monospacedDigit())
-                Spacer(minLength: 0)
-                RecordButton(isRecording: true, isBusy: false, size: 44, action: dictation.toggleRecording)
-            }
-            LevelMeter(level: dictation.recorder.level)
-            LiveTextView(text: dictation.partial, isStreaming: true)
+            AppStripView(items: items, index: $stripIndex)
+                .frame(height: 62)
+            dictateButton
+            bottomRow
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 8)
+        .ignoresSafeArea(edges: .top) // the strip sits left of the clock; the button gets the room
+        .onAppear { stripIndex = AppStrip.index(of: store.target, in: items) }
+        .onChange(of: stripIndex) { _, i in
+            let list = items
+            guard list.indices.contains(i), list[i] != (store.target ?? .frontmost) else { return }
+            targets.select(list[i])
+        }
+        .onChange(of: items) { _, list in
+            stripIndex = AppStrip.index(of: store.target, in: list)
         }
     }
 
-    private var idleLayout: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 6) {
-                    targetRow
-
-                    RecordButton(
-                        isRecording: false,
-                        isBusy: dictation.isBusy,
-                        action: dictation.toggleRecording
-                    )
-
-                    StatusView(dictation: dictation) { showSettings = true }
-                        .id("status")
-
-                    queueBadge
-                }
-            }
-            .onChange(of: dictation.phase) { _, phase in
-                // Bring the error and its Retry button into view.
-                if case .failed = phase {
-                    withAnimation { proxy.scrollTo("status", anchor: .top) }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private var queueBadge: some View {
-        if dictation.queue.count > 0 {
+    private var dictateButton: some View {
+        GeometryReader { geo in
+            let size = min(geo.size.width, geo.size.height)
             Button {
-                showQueue = true
+                dictation.toggleRecording()
             } label: {
-                Label("\(dictation.queue.count) waiting", systemImage: "tray.full.fill")
-                    .font(.footnote)
+                ZStack {
+                    Circle().fill(
+                        RadialGradient(colors: [Color(red: 1, green: 0.32, blue: 0.3), Color(red: 0.82, green: 0.1, blue: 0.14)],
+                                       center: .top, startRadius: 4, endRadius: size)
+                    )
+                    VStack(spacing: 1) {
+                        Image(systemName: "mic.fill")
+                            .font(.system(size: size * 0.3, weight: .semibold))
+                        Text("Dictate")
+                            .font(.system(size: size * 0.17, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(.white)
+                }
+                .frame(width: size, height: size)
             }
-            .tint(.orange)
-            .accessibilityLabel("\(dictation.queue.count) recordings waiting to send")
+            .buttonStyle(.plain)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(maxHeight: .infinity)
+        .accessibilityLabel("Dictate to \(destination)")
+    }
+
+    private var bottomRow: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(targets.isReachable == true ? Color.green : (targets.isReachable == false ? Color.red : Color.gray))
+                .frame(width: 7, height: 7)
+                .accessibilityLabel(targets.isReachable == true ? "Mac reachable" : "Mac not reachable")
+            if dictation.queue.count > 0 {
+                Button { showQueue = true } label: {
+                    Text("\(dictation.queue.count) waiting")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.orange)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(dictation.queue.count) recordings waiting to send")
+            }
+            Spacer(minLength: 0)
+            Button { showSettings = true } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Settings")
+        }
+        .frame(height: 22)
+        .padding(.horizontal, 6)
+    }
+
+    // MARK: after stop
+
+    @ViewBuilder private func failedButtons(canRetry: Bool, needsSettings: Bool) -> some View {
+        HStack(spacing: 6) {
+            if canRetry {
+                Button { dictation.retry() } label: { Image(systemName: "arrow.clockwise") }
+                    .tint(.blue)
+                    .accessibilityLabel("Retry")
+                Button(role: .destructive) { dictation.discard() } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("Discard")
+            } else if needsSettings {
+                Button { dictation.acknowledge(); showSettings = true } label: { Image(systemName: "gearshape") }
+                    .accessibilityLabel("Settings")
+                Button { dictation.acknowledge() } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel("Dismiss")
+            } else {
+                Button("OK") { dictation.acknowledge() }
+            }
         }
     }
 
-    private var targetRow: some View {
-        NavigationLink {
-            TargetPickerView(targets: targets)
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.right")
-                Text(store.target?.displayName ?? "Frontmost app").lineLimit(1)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
-            }
+    /// Success / saved screens go back to idle by themselves.
+    private func autoReturn() async {
+        switch dictation.phase {
+        case .done, .saved:
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            dictation.acknowledge()
+        default:
+            break
         }
-        .disabled(dictation.isBusy || dictation.recorder.isRecording)
-        .accessibilityLabel("Send to \(store.target?.displayName ?? "Frontmost app")")
     }
 }

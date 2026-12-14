@@ -20,19 +20,35 @@ struct SettingsView: View {
     var body: some View {
         List {
             Section {
-                TextField("Mac host", text: $host)
-                    .textContentType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
+                Text("Open Voice2Text on your Mac, then Settings → Apple Watch. It shows the address and code.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Color.clear)
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Mac address")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    TextField("e.g. 192.168.1.35", text: $host)
+                        .textContentType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
                 NavigationLink {
                     CodeEntryView(code: $code)
                 } label: {
-                    LabeledContent("Code", value: code.isEmpty ? "Enter" : code)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("6-digit code")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(code.isEmpty ? "Tap to enter" : code)
+                            .font(.body.monospacedDigit())
+                    }
                 }
-            } header: {
-                Text("Mac")
             } footer: {
-                Text("Host and code are shown in the Voice2Text Settings on your Mac, e.g. MyMac.local or 192.168.1.20.")
+                Text("Tapping the address opens the watch keyboard. Its mic is the keyboard's dictation, not Voice2Text.")
             }
 
             if store.isConfigured {
@@ -56,6 +72,12 @@ struct SettingsView: View {
                 }
                 .disabled(!draftIsValid || test == .running)
 
+                if let hint = AppStrip.pairingHint(host: host, code: code) {
+                    Text(hint)
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+
                 resultRow
 
                 if case .failed = test {
@@ -64,7 +86,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .navigationTitle(store.isConfigured ? "Settings" : "Pair with Mac")
+        .navigationTitle(store.isConfigured ? "Settings" : "Pair with your Mac")
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -74,7 +96,7 @@ struct SettingsView: View {
     }
 
     private var draftIsValid: Bool {
-        MacEndpoint(host: host, token: code) != nil && PairingStore.isValidCode(code)
+        AppStrip.pairingHint(host: host, code: code) == nil
     }
 
     @ViewBuilder private var resultRow: some View {
