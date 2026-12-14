@@ -20,6 +20,8 @@ final class Preferences {
         static let showTranscriptAfterDictation = "showTranscriptAfterDictation"
         static let reduceNoise = "reduceNoise"
         static let trimNonSpeech = "trimNonSpeech"
+        static let voiceRouting = "voiceRouting"
+        static let voiceAliases = "voiceAliases"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -54,6 +56,15 @@ final class Preferences {
         didSet { defaults.set(trimNonSpeech, forKey: Key.trimNonSpeech) }
     }
 
+    /// Route a dictation by saying the app name first ("Slack, running late").
+    var voiceRouting: Bool {
+        didSet { defaults.set(voiceRouting, forKey: Key.voiceRouting) }
+    }
+
+    var voiceAliases: [VoiceRouter.Alias] {
+        didSet { defaults.set(try? JSONEncoder().encode(voiceAliases), forKey: Key.voiceAliases) }
+    }
+
     /// Show the app in the Dock and ⌘-Tab (off: menu bar only).
     var showInDock: Bool {
         didSet { defaults.set(showInDock, forKey: Key.showInDock) }
@@ -75,6 +86,9 @@ final class Preferences {
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
+        voiceRouting = defaults.object(forKey: Key.voiceRouting) as? Bool ?? true
+        voiceAliases = defaults.data(forKey: Key.voiceAliases)
+            .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? true
         trimNonSpeech = defaults.object(forKey: Key.trimNonSpeech) as? Bool ?? true

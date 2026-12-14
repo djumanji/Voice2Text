@@ -1,0 +1,86 @@
+import Foundation
+import Testing
+@testable import Voice2Text
+
+struct VoiceRouterTests {
+    let slack = VoiceRouter.App(bundleId: "com.tinyspeck.slackmacgap", name: "Slack", isRunning: true)
+    let notes = VoiceRouter.App(bundleId: "com.apple.Notes", name: "Notes", isRunning: true)
+    let mail = VoiceRouter.App(bundleId: "com.apple.mail", name: "Mail", isRunning: true)
+    let messages = VoiceRouter.App(bundleId: "com.apple.MobileSMS", name: "Messages", isRunning: false)
+    let vscode = VoiceRouter.App(bundleId: "com.microsoft.VSCode", name: "Visual Studio Code", isRunning: true)
+    let appStore = VoiceRouter.App(bundleId: "x.y", name: "Things App", isRunning: true)
+
+    var apps: [VoiceRouter.App] { [slack, notes, mail, messages, vscode, appStore] }
+    var aliases: [VoiceRouter.Alias] { VoiceRouter.defaultAliases }
+
+    private func route(_ text: String) -> VoiceRouter.Match? {
+        VoiceRouter.route(text, apps: apps, aliases: aliases)
+    }
+
+    @Test func matchesNameThenPunctuation() {
+        #expect(route("Slack, running late")?.app == slack)
+        #expect(route("Slack, running late")?.text == "Running late")
+        #expect(route("To Notes: buy milk")?.app == notes)
+        #expect(route("To Notes: buy milk")?.text == "Buy milk")
+        #expect(route("into notes. call Sam")?.text == "Call Sam")
+        #expect(route("in Slack - hello there")?.text == "Hello there")
+        #expect(route("Slack — hi")?.text == "Hi")
+    }
+
+    @Test func colonSpoken() {
+        #expect(route("Mail colon hi Sam")?.app == mail)
+        #expect(route("Mail colon hi Sam")?.text == "Hi Sam")
+        #expect(route("mail Colon, hi")?.text == "Hi")
+    }
+
+    @Test func nearMissesDoNotMatch() {
+        #expect(route("Notes from the meeting were good") == nil)
+        #expect(route("Slacker, hello") == nil)
+        #expect(route("Hello Slack, how are you") == nil)
+        #expect(route("Slack") == nil)
+        #expect(route("Slack, ") == nil)
+        #expect(route("Notebook: hi") == nil)
+        #expect(route("Mailing list, add me") == nil)
+        #expect(route("") == nil)
+    }
+
+    @Test func aliasesAndInstalledButNotRunning() {
+        #expect(route("Chat, on my way")?.app == slack)
+        let m = route("messages: dinner at eight")
+        #expect(m?.app == messages)
+        #expect(m?.app.isRunning == false)
+        #expect(route("Email, hello")?.app == mail)
+        #expect(route("Code: fix the bug")?.app == vscode)
+        // An alias whose app isn't a candidate does nothing.
+        #expect(VoiceRouter.route("Chat, hi", apps: [notes], aliases: aliases) == nil)
+    }
+
+    @Test func multiWordAndAppSuffix() {
+        #expect(route("Visual Studio Code, add a test")?.app == vscode)
+        #expect(route("Things, buy milk")?.app == appStore) // "Things App" without "App"
+        #expect(route("Things App: buy milk")?.app == appStore)
+        // More than 3 words never match.
+        let long = VoiceRouter.App(bundleId: "a", name: "One Two Three Four", isRunning: true)
+        #expect(VoiceRouter.route("One Two Three Four, hi", apps: [long], aliases: []) == nil)
+    }
+
+    @Test func strippingAndCapitalisation() {
+        #expect(route("Slack,   ...  running late")?.text == "Running late")
+        #expect(route("slack, éclair please")?.text == "Éclair please")
+        #expect(route("SLACK: 5 minutes")?.text == "5 minutes")
+        #expect(route("Slack, Already Capital")?.text == "Already Capital")
+        #expect(VoiceRouter.capitalizingFirst("") == "")
+    }
+
+    @Test func caseAndDiacriticsInsensitive() {
+        let cafe = VoiceRouter.App(bundleId: "c", name: "Café", isRunning: true)
+        #expect(VoiceRouter.route("cafe, hi", apps: [cafe], aliases: [])?.app == cafe)
+    }
+
+    @Test func longestPhraseWins() {
+        let a = VoiceRouter.App(bundleId: "a", name: "Visual", isRunning: true)
+        let b = VoiceRouter.App(bundleId: "b", name: "Visual Studio", isRunning: true)
+        #expect(VoiceRouter.route("Visual Studio, hi", apps: [a, b], aliases: [])?.app == b)
+        #expect(VoiceRouter.route("Visual, hi", apps: [a, b], aliases: [])?.app == a)
+    }
+}

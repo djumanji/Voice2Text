@@ -170,6 +170,9 @@ final class ModelManager {
 
     /// Transcribes with the selected model, loading it first if needed.
     func transcribe(_ samples: [Float]) async throws -> (text: String, modelId: String) {
+        // One engine; concurrent passes aren't safe, so partial and final passes take turns.
+        await gate.acquire()
+        defer { gate.release() }
         let id = selectedId
         let engine = try await loadedEngine()
         let started = Date()
@@ -185,6 +188,8 @@ final class ModelManager {
         measuredSpeed[id] = measuredSpeed[id].map { $0 * 0.7 + speed * 0.3 } ?? speed
         UserDefaults.standard.set(measuredSpeed, forKey: Self.measuredSpeedKey)
     }
+
+    @ObservationIgnored private let gate = AsyncGate()
 
     func preloadSelected() {
         guard isSelectedInstalled, engine?.id != selectedId else { return }
@@ -219,5 +224,20 @@ final class ModelManager {
             log.error("Loading \(model.id) failed: \(error.localizedDescription)")
             throw error
         }
+    }
+}
+
+/// A FIFO async mutex.
+final class AsyncGate {
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func acquire() async {
+        if !busy { busy = true; return }
+        await withCheckedContinuation { waiters.append($0) }
+    }
+
+    func release() {
+        if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
     }
 }

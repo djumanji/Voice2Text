@@ -30,6 +30,7 @@ final class RecordingOverlayController {
             _ = dictation.activeSource
             _ = dictation.card
             _ = dictation.isLocked
+            _ = dictation.partialText
             _ = preferences.overlayStyle
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -79,6 +80,7 @@ final class RecordingOverlayController {
         }
         let style = preferences.overlayStyle
         chrome.locked = dictation.isLocked
+        chrome.liveText = phase == nil ? "" : dictation.partialText
         if phase == nil, let card = dictation.card {
             showCard(card, style: style)
             return
@@ -103,15 +105,16 @@ final class RecordingOverlayController {
             let notch = Self.notchWidth(of: screen)
             let height = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
             content = AnyView(NotchOverlay(history: history, phase: phase, notchWidth: notch, height: height, chrome: chrome))
-            size = CGSize(width: notch + NotchOverlay.wing * 2, height: height)
+            size = CGSize(width: notch + NotchOverlay.wing * 2, height: height + NotchOverlay.textRow)
             origin = CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height)
         case .panel:
-            content = AnyView(PanelOverlay(history: history, phase: phase, chrome: chrome))
-            size = CGSize(width: 332, height: 96)
+            content = AnyView(PanelOverlay(history: history, phase: phase, chrome: chrome)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
+            size = CGSize(width: 332, height: 124)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         case .capsule, .none:
             content = AnyView(CapsuleOverlay(history: history, phase: phase, chrome: chrome))
-            size = CGSize(width: 170, height: 74)
+            size = CGSize(width: 380, height: 74)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         }
 

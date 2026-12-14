@@ -36,10 +36,30 @@ final class DictationController {
         let fromWatch: Bool
         let outcome: PasteOutcome
         var targetApp: String?
+        /// A queued recording that arrived later: saved and copied, not pasted.
+        var sentLater = false
+        /// Other "sent later" items that arrived in the same burst.
+        var extraCount = 0
+    }
+
+    /// How the destination app was chosen (API.md `routedBy`).
+    enum RoutedBy: String { case voice, target, frontmost, none }
+
+    /// A finished transcript on its way to History, the clipboard and (maybe) an app.
+    struct Delivery {
+        var text: String
+        var modelId: String
+        var durationSec: Double
+        var source: DictationSource
+        var requestedTarget: String?
+        var mode: DeliverMode = .paste
+        var recordedAt: Date?
     }
 
     private(set) var status: Status = .idle
     private(set) var card: TranscriptCard?
+    /// The latest words of the recording in progress (Mac mic or watch session), for the overlay.
+    private(set) var partialText = ""
 
     func dismissCard() { card = nil }
 
@@ -59,6 +79,14 @@ final class DictationController {
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let recorder = MicRecorder()
     @ObservationIgnored private var recordingStartedAt: Date?
+    @ObservationIgnored var sessions = SessionStore()
+    @ObservationIgnored private var scheduler = PartialScheduler()
+    @ObservationIgnored private var partialLoop: Task<Void, Never>?
+    /// Bumped whenever a recording ends, so a late partial result is dropped.
+    @ObservationIgnored private var partialGeneration = 0
+    @ObservationIgnored private var watchLevels: [Float] = []
+    @ObservationIgnored private var expiryWatch: Task<Void, Never>?
+    @ObservationIgnored private var laterBatch = LaterBatch()
     @ObservationIgnored private let log = Logger(subsystem: "com.cemreuludag.Voice2Text", category: "Dictation")
 
     init(models: ModelManager, history: HistoryStore, tracker: AppTracker, pairing: PairingStore, preferences: Preferences) {
@@ -70,7 +98,10 @@ final class DictationController {
     }
 
     /// Loudness of the Mac mic right now (0 when not recording).
-    var micLevel: Float { recorder.level }
+    var micLevel: Float {
+        if activeSource == .watch { return watchLevels.isEmpty ? 0 : watchLevels.removeFirst() }
+        return recorder.level
+    }
 
     func registerHotkey() {
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in self?.hotkeyDown() }
@@ -183,7 +214,8 @@ final class DictationController {
     func cancelRecording() {
         isLocked = false
         startGeneration += 1
-        guard status == .recording else { return }
+        guard status == .recording, activeSource == .mac else { return }
+        endPartials()
         _ = recorder.stop()
         status = .idle
     }
@@ -213,21 +245,23 @@ final class DictationController {
             card = nil
             lastMessage = nil
             playSound("Tink")
+            startMacPartials()
         } catch {
             report("Could not start recording: \(error.localizedDescription)")
         }
     }
 
     func stopRecordingAndPaste() async {
-        guard status == .recording else { return }
+        guard status == .recording, activeSource == .mac else { return }
         isLocked = false
         awaitingSecondTap = false
         secondTapTimeout?.cancel()
+        endPartials(clearText: false)
         let samples = recorder.stop()
         let duration = Double(samples.count) / AudioFormat.sampleRate
         status = .transcribing
         playSound("Pop")
-        defer { status = .idle }
+        defer { status = .idle; partialText = "" }
 
         guard duration >= 0.3 else { report("Recording too short."); return }
         guard !SilenceDetector.isSilent(samples) else { report("No speech detected."); return }
@@ -235,22 +269,48 @@ final class DictationController {
         do {
             let (text, modelId) = try await models.transcribe(speech)
             guard !text.isEmpty else { report("No speech detected."); return }
-            let front = NSWorkspace.shared.frontmostApplication
-            let target = front?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : front
-            history.add(text: text, durationSec: duration, source: .mac,
-                        targetAppName: target?.localizedName, targetBundleId: target?.bundleIdentifier, modelId: modelId)
-            let outcome = await Paster.paste(text, into: nil, restoreClipboardAfter: preferences.restoreClipboard,
-                                             onlyIntoTextField: true)
-            switch outcome {
-            case .pasted: lastMessage = nil
-            case .noTextField: lastMessage = "No text field selected — copied to the clipboard."
-            case .failed: lastMessage = "Copied to clipboard (allow Accessibility to paste automatically)."
-            }
-            if outcome != .pasted || preferences.showTranscriptAfterDictation {
-                card = TranscriptCard(text: text, fromWatch: false, outcome: outcome, targetApp: target?.localizedName)
-            }
+            _ = await deliver(Delivery(text: text, modelId: modelId, durationSec: duration, source: .mac))
         } catch {
             report("Transcription failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Live partial transcripts
+
+    private func startMacPartials() {
+        partialText = ""
+        scheduler = PartialScheduler()
+        partialGeneration += 1
+        partialLoop?.cancel()
+        partialLoop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(250))
+                guard let self, self.status == .recording, self.activeSource == .mac else { return }
+                let audioSec = self.recorder.capturedSeconds
+                guard self.scheduler.shouldStart(now: Date(), audioSec: audioSec) else { continue }
+                let window = self.recorder.snapshot(lastSeconds: audioSec > PartialScheduler.longAudioSec ? PartialScheduler.windowSec : nil)
+                self.runPartial(window) { [weak self] text in self?.partialText = text }
+            }
+        }
+    }
+
+    private func endPartials(clearText: Bool = true) {
+        partialLoop?.cancel()
+        partialLoop = nil
+        partialGeneration += 1
+        if clearText { partialText = "" }
+    }
+
+    /// One throttled partial pass (the caller checked the scheduler). The result is dropped if the recording ended.
+    private func runPartial(_ window: [Float], apply: @escaping (String) -> Void) {
+        guard models.isSelectedInstalled, !SilenceDetector.isSilent(window) else { return }
+        scheduler.didStart(now: Date())
+        let generation = partialGeneration
+        Task { [weak self] in
+            let result = try? await self?.models.transcribe(window)
+            guard let self else { return }
+            self.scheduler.didFinish()
+            if generation == self.partialGeneration, let text = result?.text, !text.isEmpty { apply(text) }
         }
     }
 
@@ -300,6 +360,11 @@ extension DictationController: APIBackend {
     }
 
     func dictate(_ upload: DictationUpload) async throws(APIError) -> DictationResponse {
+        // A watch that falls back to a plain upload has abandoned its stream.
+        if status == .recording, activeSource == .watch, sessions.session?.finishing != true {
+            endWatchRecording()
+            sessions = SessionStore()
+        }
         guard status == .idle else { throw .busy }
         guard models.isSelectedInstalled else { throw .noModel }
         activeSource = .watch
@@ -314,65 +379,284 @@ extension DictationController: APIBackend {
             throw .badRequest("Could not decode the audio: \(error.localizedDescription)")
         }
         guard !decoded.samples.isEmpty else { throw .badRequest("The audio is empty.") }
-        guard !SilenceDetector.isSilent(decoded.samples) else { throw .transcriptionFailed("No speech detected.") }
-        guard let speech = await speechOnly(decoded.samples) else { throw .transcriptionFailed("No speech detected.") }
         let duration = upload.durationSec.flatMap { $0 > 0 ? $0 : nil } ?? decoded.durationSec
+        let (text, modelId) = try await finalText(decoded.samples)
+        return await deliver(Delivery(text: text, modelId: modelId, durationSec: duration, source: .watch,
+                                      requestedTarget: upload.targetBundleId, mode: upload.deliver,
+                                      recordedAt: upload.recordedAt))
+    }
 
-        let text: String, modelId: String
+    /// Silence check, speech trim and the final transcription, with API errors.
+    private func finalText(_ samples: [Float]) async throws(APIError) -> (String, String) {
+        guard !SilenceDetector.isSilent(samples) else { throw .transcriptionFailed("No speech detected.") }
+        guard let speech = await speechOnly(samples) else { throw .transcriptionFailed("No speech detected.") }
+        let result: (text: String, modelId: String)
         do {
-            (text, modelId) = try await models.transcribe(speech)
+            result = try await models.transcribe(speech)
         } catch let error as TranscriptionError {
             if case .modelMissing = error { throw .noModel }
             throw .transcriptionFailed(error.localizedDescription)
         } catch {
             throw .transcriptionFailed(error.localizedDescription)
         }
-        guard !text.isEmpty else { throw .transcriptionFailed("No speech detected.") }
+        guard !result.text.isEmpty else { throw .transcriptionFailed("No speech detected.") }
+        return (result.text, result.modelId)
+    }
 
-        // Resolve the target: the requested app, or whatever is in front.
-        let app: NSRunningApplication?
-        let targetName: String?
-        let targetBundleId: String?
-        if let requested = upload.targetBundleId {
-            app = NSRunningApplication.runningApplications(withBundleIdentifier: requested).first { !$0.isTerminated }
-            targetBundleId = requested
-            targetName = app?.localizedName ?? Self.installedAppName(bundleId: requested) ?? requested
+    // MARK: v2 sessions
+
+    func createSession(target: String?) async throws(APIError) -> SessionCreatedResponse {
+        if sessions.expireIfNeeded() != nil { endWatchRecording() }
+        let hasSession = sessions.session != nil && status == .recording && activeSource == .watch
+        if !hasSession {
+            guard status == .idle else { throw .busy }
+        } else if sessions.session?.finishing == true {
+            throw .busy
+        }
+        guard models.isSelectedInstalled else { throw .noModel }
+        _ = sessions.create(target: target)
+        activeSource = .watch
+        status = .recording
+        isLocked = false
+        card = nil
+        lastMessage = nil
+        partialText = ""
+        watchLevels = []
+        scheduler = PartialScheduler()
+        partialGeneration += 1
+        startExpiryWatch()
+        return SessionCreatedResponse(sessionId: sessions.session!.id.uuidString)
+    }
+
+    func appendAudio(sessionId: UUID, seq: Int, pcm: Data) async throws(APIError) -> AudioAckResponse {
+        if sessions.expireIfNeeded() != nil { endWatchRecording() }
+        let samples = Self.floats(fromPCM16: pcm)
+        let result: SessionStore.Append
+        do { result = try sessions.append(id: sessionId, seq: seq, samples: samples) } catch { throw error.apiError }
+        guard let session = sessions.session else { throw SessionError.unknown.apiError }
+        if result == .appended, !session.finishing {
+            Self.levels(of: samples, into: &watchLevels)
+            if scheduler.shouldStart(now: Date(), audioSec: session.audioSec) {
+                let window = Array(PartialScheduler.window(session.samples))
+                runPartial(window) { [weak self] text in
+                    guard let self, self.sessions.session?.id == sessionId else { return }
+                    self.sessions.setPartial(text, id: sessionId)
+                    self.partialText = text
+                }
+            }
+        }
+        return AudioAckResponse(received: seq, partial: session.partial, audioSec: TextStats.rounded(session.audioSec, places: 2))
+    }
+
+    func finishSession(id: UUID, target: String?, deliver mode: DeliverMode) async throws(APIError) -> DictationResponse {
+        if sessions.expireIfNeeded() != nil { endWatchRecording() }
+        guard sessions.session?.id == id else { throw SessionError.unknown.apiError }
+        if sessions.session?.finishing == true { throw .busy }
+        let session: StreamSession
+        do { session = try sessions.markFinishing(id: id) } catch { throw error.apiError }
+        partialGeneration += 1 // late partials are dropped; the final waits for a running one
+        status = .transcribing
+        defer {
+            _ = sessions.close(id: id)
+            watchLevels = []
+            partialText = ""
+            status = .idle
+        }
+        guard session.samples.count >= 800 else { throw .badRequest("The audio is empty.") }
+        let (text, modelId) = try await finalText(session.samples)
+        return await deliver(Delivery(text: text, modelId: modelId, durationSec: session.audioSec, source: .watch,
+                                      requestedTarget: target ?? session.target, mode: mode))
+    }
+
+    func cancelSession(id: UUID) throws(APIError) {
+        if sessions.expireIfNeeded() != nil { endWatchRecording() }
+        guard sessions.session?.id == id else { throw SessionError.unknown.apiError }
+        if sessions.session?.finishing == true { return }
+        _ = sessions.close(id: id)
+        endWatchRecording()
+    }
+
+    /// The watch recording is over (cancelled, expired or replaced): back to idle.
+    private func endWatchRecording() {
+        guard activeSource == .watch, status == .recording else { return }
+        partialGeneration += 1
+        partialText = ""
+        watchLevels = []
+        status = .idle
+    }
+
+    /// Notices a session that went quiet for 60 s, so the overlay doesn't stay up.
+    private func startExpiryWatch() {
+        expiryWatch?.cancel()
+        expiryWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard let self, self.sessions.session != nil else { return }
+                if self.sessions.expireIfNeeded() != nil { self.endWatchRecording(); return }
+            }
+        }
+    }
+
+    nonisolated static func floats(fromPCM16 data: Data) -> [Float] {
+        let count = data.count / 2
+        return data.withUnsafeBytes { raw in
+            (0..<count).map { Float(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: $0 * 2, as: Int16.self))) / 32768 }
+        }
+    }
+
+    /// RMS per ~33 ms, queued so the overlay's 30 Hz timer plays them back smoothly.
+    nonisolated static func levels(of samples: [Float], into queue: inout [Float]) {
+        let step = 528
+        var i = 0
+        while i < samples.count {
+            let end = min(i + step, samples.count)
+            var sum: Float = 0
+            for j in i..<end { sum += samples[j] * samples[j] }
+            queue.append((sum / Float(end - i)).squareRoot())
+            i = end
+        }
+        if queue.count > 150 { queue.removeFirst(queue.count - 150) }
+    }
+
+    // MARK: Delivery
+
+    /// History, clipboard, voice routing, paste and the card: one path for the hotkey, v1 and v2.
+    func deliver(_ d: Delivery) async -> DictationResponse {
+        let fromWatch = d.source == .watch
+        var text = d.text
+        var app: NSRunningApplication?
+        var name: String?
+        var bundleId: String?
+        var routedBy = RoutedBy.none
+        var requestedMissing = false
+        let front = NSWorkspace.shared.frontmostApplication
+        let frontOther = front?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : front
+
+        if d.mode == .history {
+            if let requested = d.requestedTarget {
+                bundleId = requested
+                name = Self.runningApp(requested)?.localizedName ?? Self.installedAppName(bundleId: requested) ?? requested
+            }
         } else {
-            let front = NSWorkspace.shared.frontmostApplication
-            app = front
-            targetBundleId = front?.bundleIdentifier
-            targetName = front?.localizedName
-        }
-        if let targetBundleId, targetBundleId != Bundle.main.bundleIdentifier {
-            preferences.lastUsedBundleId = targetBundleId
+            var routed = false
+            if preferences.voiceRouting,
+               let match = VoiceRouter.route(text, apps: routeCandidates(), aliases: preferences.voiceAliases),
+               let running = await runningOrLaunch(match.app) {
+                text = match.text
+                app = running
+                name = match.app.name
+                bundleId = match.app.bundleId
+                routedBy = .voice
+                routed = true
+            }
+            if !routed {
+                if let requested = d.requestedTarget {
+                    app = Self.runningApp(requested)
+                    requestedMissing = app == nil
+                    bundleId = requested
+                    name = app?.localizedName ?? Self.installedAppName(bundleId: requested) ?? requested
+                    routedBy = .target
+                } else {
+                    name = frontOther?.localizedName
+                    bundleId = frontOther?.bundleIdentifier
+                    // The Mac hotkey pastes where the cursor is; the watch brings the frontmost app forward.
+                    app = fromWatch ? front : nil
+                    routedBy = .frontmost
+                }
+            }
+            if fromWatch, let bundleId, bundleId != Bundle.main.bundleIdentifier {
+                preferences.lastUsedBundleId = bundleId
+            }
         }
 
-        let record = history.add(text: text, durationSec: duration, source: .watch,
-                                 targetAppName: targetName, targetBundleId: targetBundleId, modelId: modelId)
+        partialText = text
+        let record = history.add(text: text, durationSec: d.durationSec, source: d.source,
+                                 targetAppName: name, targetBundleId: bundleId, modelId: d.modelId,
+                                 date: d.recordedAt ?? .now)
 
-        // A requested app that isn't running can't receive the paste; the text is still copied.
         let outcome: PasteOutcome
-        if upload.targetBundleId != nil, app == nil {
+        if d.mode == .history {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(text, forType: .string)
-            outcome = .failed
+            outcome = .noTextField
+            let extra = laterBatch.register(now: Date())
+            card = TranscriptCard(text: text, fromWatch: true, outcome: outcome, targetApp: name,
+                                  sentLater: true, extraCount: extra)
         } else {
-            outcome = await Paster.paste(text, into: app, onlyIntoTextField: true)
-        }
-        let pasted = outcome.pasted
-
-        if !pasted { lastMessage = "Watch dictation copied to the clipboard (couldn't paste)." }
-        if !pasted || preferences.showTranscriptAfterDictation {
-            card = TranscriptCard(text: text, fromWatch: true, outcome: outcome, targetApp: targetName)
+            if requestedMissing {
+                // A requested app that isn't running can't receive the paste; the text is still copied.
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                outcome = .failed
+            } else {
+                outcome = await Paster.paste(text, into: app, restoreClipboardAfter: !fromWatch && preferences.restoreClipboard,
+                                             onlyIntoTextField: true)
+            }
+            if fromWatch {
+                lastMessage = outcome.pasted ? nil : "Watch dictation copied to the clipboard (couldn't paste)."
+            } else {
+                switch outcome {
+                case .pasted: lastMessage = nil
+                case .noTextField: lastMessage = "No text field selected — copied to the clipboard."
+                case .failed: lastMessage = "Copied to clipboard (allow Accessibility to paste automatically)."
+                }
+            }
+            if !outcome.pasted || preferences.showTranscriptAfterDictation {
+                card = TranscriptCard(text: text, fromWatch: fromWatch, outcome: outcome, targetApp: name)
+            }
         }
         return DictationResponse(
             id: record.id.uuidString, text: text, words: record.words,
-            durationSec: TextStats.rounded(duration, places: 2), wpm: TextStats.rounded(record.wpm),
-            pasted: pasted, targetApp: targetName)
+            durationSec: TextStats.rounded(d.durationSec, places: 2), wpm: TextStats.rounded(record.wpm),
+            pasted: outcome.pasted, targetApp: name, routedBy: routedBy.rawValue)
+    }
+
+    // MARK: Voice routing helpers
+
+    /// Running regular apps, plus installed apps that aliases point to.
+    private func routeCandidates() -> [VoiceRouter.App] {
+        var apps = tracker.runningApps().map { VoiceRouter.App(bundleId: $0.bundleId, name: $0.name, isRunning: true) }
+        for alias in preferences.voiceAliases {
+            let target = alias.appName.lowercased()
+            guard !apps.contains(where: { $0.name.lowercased() == target }),
+                  let installed = Self.installedApp(named: alias.appName) else { continue }
+            apps.append(VoiceRouter.App(bundleId: installed, name: alias.appName, isRunning: false))
+        }
+        return apps
+    }
+
+    /// The running app, or launches it and waits (≤ 3 s) until it is frontmost.
+    private func runningOrLaunch(_ app: VoiceRouter.App) async -> NSRunningApplication? {
+        if let running = Self.runningApp(app.bundleId) { return running }
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundleId) else { return nil }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        guard let launched = try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration) else { return nil }
+        for _ in 0 ..< 30 {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == launched.processIdentifier { break }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        try? await Task.sleep(for: .milliseconds(400)) // let its window appear
+        return launched
     }
 }
 
 private extension DictationController {
+    static func runningApp(_ bundleId: String) -> NSRunningApplication? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first { !$0.isTerminated }
+    }
+
+    /// Bundle id of "<name>.app" in the usual application folders.
+    static func installedApp(named name: String) -> String? {
+        let dirs = ["/Applications", "/System/Applications", "/System/Applications/Utilities", "/Applications/Utilities",
+                    NSHomeDirectory() + "/Applications"]
+        for dir in dirs {
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("\(name).app")
+            if let id = Bundle(url: url)?.bundleIdentifier { return id }
+        }
+        return nil
+    }
+
     /// "TextEdit" for com.apple.TextEdit, even when it isn't running.
     static func installedAppName(bundleId: String) -> String? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return nil }

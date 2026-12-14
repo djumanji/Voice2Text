@@ -32,10 +32,11 @@ final class HistoryStore {
 
     @discardableResult
     func add(text: String, durationSec: Double, source: DictationSource,
-             targetAppName: String?, targetBundleId: String?, modelId: String) -> DictationRecord {
+             targetAppName: String?, targetBundleId: String?, modelId: String,
+             date: Date = .now) -> DictationRecord {
         let words = TextStats.wordCount(text)
         let record = DictationRecord(
-            text: text, words: words, durationSec: durationSec,
+            date: date, text: text, words: words, durationSec: durationSec,
             wpm: TextStats.wpm(words: words, durationSec: durationSec),
             source: source, targetAppName: targetAppName, targetBundleId: targetBundleId, modelId: modelId)
         context.insert(record)

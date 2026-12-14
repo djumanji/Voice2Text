@@ -21,6 +21,11 @@ enum OverlayPhase: Equatable {
     case recording
     case transcribing(fromWatch: Bool)
 
+    var isTranscribing: Bool {
+        if case .transcribing = self { return true }
+        return false
+    }
+
     var title: String {
         switch self {
         case .recording: "Listening"
@@ -34,6 +39,24 @@ enum OverlayPhase: Equatable {
 final class OverlayChrome {
     var expanded = true
     var locked = false
+    /// The newest words of the recording in progress (empty: no text row).
+    var liveText = ""
+}
+
+/// One line of live text, newest words visible: "…ten minutes late".
+struct LiveTextLine: View {
+    let text: String
+    var color: Color = .primary
+    var size: CGFloat = 12
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: size))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .truncationMode(.head)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 /// Rolling window of recent mic levels (0…1), newest last. Drives the waveform bars.
@@ -126,7 +149,11 @@ struct PanelOverlay: View {
             }
             WaveformBars(history: history, phase: phase, barCount: 48, barWidth: 2.5, spacing: 2.2, minHeight: 2.5)
                 .frame(height: 22)
+            if phase == .recording || phase.isTranscribing, !chrome.liveText.isEmpty {
+                LiveTextLine(text: chrome.liveText, color: .primary.opacity(0.85))
+            }
         }
+        .animation(.easeOut(duration: 0.15), value: chrome.liveText.isEmpty)
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(width: 300)
@@ -148,22 +175,35 @@ struct NotchOverlay: View {
     var chrome = OverlayChrome()
 
     static let wing: CGFloat = 64
+    /// Height of the second row that shows live text.
+    static let textRow: CGFloat = 24
 
     var body: some View {
         let width = chrome.expanded ? notchWidth + Self.wing * 2 : notchWidth
-        HStack(spacing: 0) {
-            leading.frame(width: Self.wing)
-            Spacer(minLength: 0)
-            WaveformBars(history: history, phase: phase, barCount: 9, barWidth: 2.5, spacing: 2, minHeight: 2.5, color: .white)
-                .frame(width: 38, height: height * 0.5)
-                .frame(width: Self.wing)
+        let hasText = chrome.expanded && !chrome.liveText.isEmpty
+        let total = height + (hasText ? Self.textRow : 0)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                leading.frame(width: Self.wing)
+                Spacer(minLength: 0)
+                WaveformBars(history: history, phase: phase, barCount: 9, barWidth: 2.5, spacing: 2, minHeight: 2.5, color: .white)
+                    .frame(width: 38, height: height * 0.5)
+                    .frame(width: Self.wing)
+            }
+            .frame(height: height)
+            if hasText {
+                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.85), size: 11)
+                    .padding(.horizontal, 14)
+                    .frame(height: Self.textRow)
+            }
         }
         .opacity(chrome.expanded ? 1 : 0)
-        .frame(width: width, height: height)
+        .frame(width: width, height: total, alignment: .top)
         .background(
             UnevenRoundedRectangle(bottomLeadingRadius: height * 0.45, bottomTrailingRadius: height * 0.45, style: .continuous)
                 .fill(.black)
         )
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hasText)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
@@ -215,7 +255,12 @@ struct CapsuleOverlay: View {
             }
             WaveformBars(history: history, phase: phase, barCount: 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
                 .frame(width: 84, height: 22)
+            if !chrome.liveText.isEmpty {
+                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.9), size: 12)
+                    .frame(width: 200)
+            }
         }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: chrome.liveText.isEmpty)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(Capsule().fill(.black))
@@ -276,6 +321,7 @@ struct TranscriptCardView: View {
     private var dark: Bool { style == .capsule || style == .notch }
 
     private var title: String {
+        if card.sentLater { return "From watch · sent later" }
         let reason = switch card.outcome {
         case .noTextField: "No text field selected"
         case .failed: "Couldn't paste"
@@ -310,6 +356,11 @@ struct TranscriptCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if card.extraCount > 0 {
+                Text("+\(card.extraCount) more in History")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(dark ? Color.white.opacity(0.7) : .secondary)
+            }
             HStack {
                 Text(card.outcome == .pasted ? " " : "Also on your clipboard")
                     .font(.system(size: 11))

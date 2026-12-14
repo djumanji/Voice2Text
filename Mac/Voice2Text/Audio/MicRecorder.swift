@@ -70,6 +70,14 @@ final class MicRecorder {
         }
     }
 
+    /// A copy of the audio so far (last `lastSeconds` only, if given), for live partial transcripts.
+    func snapshot(lastSeconds: Double? = nil) -> [Float] {
+        sink?.snapshot(last: lastSeconds.map { Int($0 * AudioFormat.sampleRate) }) ?? []
+    }
+
+    /// Seconds of audio captured so far.
+    var capturedSeconds: Double { Double(sink?.count ?? 0) / AudioFormat.sampleRate }
+
     /// Stops recording and returns the captured samples.
     func stop() -> [Float] {
         guard isRecording else { return [] }
@@ -121,6 +129,12 @@ nonisolated final class SampleSink: @unchecked Sendable {
             samples.append(contentsOf: chunk)
             latestLevel = rms
         }
+    }
+
+    var count: Int { lock.withLock { samples.count } }
+
+    func snapshot(last: Int?) -> [Float] {
+        lock.withLock { last.map { Array(samples.suffix($0)) } ?? samples }
     }
 
     func drain() -> [Float] {

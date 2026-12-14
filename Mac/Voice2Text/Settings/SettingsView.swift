@@ -62,6 +62,29 @@ struct SettingsView: View {
                 Toggle("Show Voice2Text in the Dock", isOn: $preferences.showInDock)
             }
 
+            Section("Voice routing") {
+                Toggle("Route by saying the app name", isOn: $preferences.voiceRouting)
+                Text("Start with an app name and a pause: “Slack, running ten minutes late” pastes “Running ten minutes late” into Slack. If the app isn't running, it is opened first. Works for the Mac shortcut and the watch.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if preferences.voiceRouting {
+                    ForEach($preferences.voiceAliases) { $alias in
+                        HStack {
+                            TextField("Say", text: $alias.phrase).textFieldStyle(.roundedBorder)
+                            Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                            TextField("App name", text: $alias.appName).textFieldStyle(.roundedBorder)
+                            Button(role: .destructive) {
+                                preferences.voiceAliases.removeAll { $0.id == alias.id }
+                            } label: { Image(systemName: "minus.circle") }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    HStack {
+                        Button("Add alias") { preferences.voiceAliases.append(.init(phrase: "", appName: "")) }
+                        Button("Reset to defaults") { preferences.voiceAliases = VoiceRouter.defaultAliases }
+                    }
+                }
+            }
+
             Section("Permissions") {
                 LabeledContent("Microphone") {
                     PermissionBadge(granted: micStatus == .authorized,

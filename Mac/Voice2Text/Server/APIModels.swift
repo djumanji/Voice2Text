@@ -4,9 +4,10 @@ import Foundation
 
 nonisolated struct StatusResponse: Codable, Sendable, Equatable {
     var name: String
-    var apiVersion: Int = 1
+    var apiVersion: Int = 2
     var model: String?
     var ready: Bool
+    var features: [String] = ["streaming", "voiceRouting", "deliver"]
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -14,6 +15,7 @@ nonisolated struct StatusResponse: Codable, Sendable, Equatable {
         try c.encode(apiVersion, forKey: .apiVersion)
         try c.encode(model, forKey: .model)
         try c.encode(ready, forKey: .ready)
+        try c.encode(features, forKey: .features)
     }
 }
 
@@ -41,6 +43,8 @@ nonisolated struct DictationResponse: Codable, Sendable, Equatable {
     var wpm: Double
     var pasted: Bool
     var targetApp: String?
+    /// "voice" | "target" | "frontmost" | "none"
+    var routedBy: String = "none"
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -51,7 +55,31 @@ nonisolated struct DictationResponse: Codable, Sendable, Equatable {
         try c.encode(wpm, forKey: .wpm)
         try c.encode(pasted, forKey: .pasted)
         try c.encode(targetApp, forKey: .targetApp)
+        try c.encode(routedBy, forKey: .routedBy)
     }
+}
+
+nonisolated enum DeliverMode: String, Sendable, Equatable { case paste, history }
+
+nonisolated struct SessionCreateRequest: Codable, Sendable, Equatable {
+    var target: String?
+    var sampleRate: Int?
+    var format: String?
+}
+
+nonisolated struct SessionCreatedResponse: Codable, Sendable, Equatable {
+    var sessionId: String
+}
+
+nonisolated struct AudioAckResponse: Codable, Sendable, Equatable {
+    var received: Int
+    var partial: String
+    var audioSec: Double
+}
+
+nonisolated struct SessionFinishRequest: Codable, Sendable, Equatable {
+    var target: String?
+    var deliver: String?
 }
 
 /// A dictation request received from the watch.
@@ -60,4 +88,6 @@ nonisolated struct DictationUpload: Sendable {
     var contentType: String?
     var durationSec: Double?
     var targetBundleId: String?
+    var deliver: DeliverMode = .paste
+    var recordedAt: Date?
 }
