@@ -16,6 +16,7 @@ final class Preferences {
         static let overlayStyle = "overlayStyle"
         static let holdRightOptionToTalk = "holdRightOptionToTalk" // legacy (bool)
         static let modifierShortcut = "modifierShortcut"
+        static let showInDock = "showInDock"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -35,6 +36,11 @@ final class Preferences {
         didSet { defaults.set(overlayStyle.rawValue, forKey: Key.overlayStyle) }
     }
 
+    /// Show the app in the Dock and ⌘-Tab (off: menu bar only).
+    var showInDock: Bool {
+        didSet { defaults.set(showInDock, forKey: Key.showInDock) }
+    }
+
     /// A single modifier key used as the dictation shortcut (hold to talk, tap to start/stop), or nil.
     var modifierShortcut: ModifierKey? {
         didSet { defaults.set(modifierShortcut?.rawValue ?? "none", forKey: Key.modifierShortcut) }
@@ -51,6 +57,7 @@ final class Preferences {
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
+        showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         if let stored = defaults.string(forKey: Key.modifierShortcut) {
             modifierShortcut = ModifierKey(rawValue: stored)
         } else {

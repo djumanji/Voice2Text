@@ -10,8 +10,7 @@ struct Voice2TextApp: App {
             MenuBarContent()
                 .environment(state)
         } label: {
-            Image(systemName: state.dictation.status.symbol)
-                .accessibilityLabel("Voice2Text: \(state.dictation.status.label)")
+            MenuBarLabel(state: state)
         }
 
         Window("Voice2Text", id: MainWindow.id) {
@@ -25,8 +24,34 @@ struct Voice2TextApp: App {
     }
 }
 
+/// The menu-bar icon. It's always on screen, so it also hands AppState a way to open the main window
+/// (SwiftUI only exposes `openWindow` inside views).
+private struct MenuBarLabel: View {
+    let state: AppState
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: state.dictation.status.symbol)
+            .accessibilityLabel("Voice2Text: \(state.dictation.status.label)")
+            .task {
+                state.windowOpener = { openWindow(id: MainWindow.id) }
+                // Launched from Finder / Spotlight / the Dock: show the window straight away.
+                if !state.didShowWindowAtLaunch {
+                    state.didShowWindowAtLaunch = true
+                    state.showMainWindow()
+                }
+            }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppState.shared.start()
+    }
+
+    /// Clicking the Dock icon, or opening the app again from Finder / Spotlight, shows the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        AppState.shared.showMainWindow()
+        return false
     }
 }

@@ -15,6 +15,9 @@ final class AppState {
     let server: HTTPServer
     /// The sidebar item shown in the main window.
     var section: MainWindow.Section = .history
+    /// Set by the menu-bar label; opens (or brings forward) the main window.
+    @ObservationIgnored var windowOpener: (() -> Void)?
+    @ObservationIgnored var didShowWindowAtLaunch = false
     @ObservationIgnored private let router: APIRouter
     @ObservationIgnored private let overlay: RecordingOverlayController
     @ObservationIgnored private let modifierMonitor = ModifierShortcutMonitor()
@@ -50,6 +53,21 @@ final class AppState {
         }
     }
 
+    func showMainWindow(section: MainWindow.Section? = nil) {
+        if let section { self.section = section }
+        windowOpener?()
+        NSApp.activate()
+    }
+
+    /// Shows or hides the Dock icon to match Settings (re-run whenever it changes).
+    private func syncDockIcon() {
+        withObservationTracking {
+            _ = NSApp.setActivationPolicy(preferences.showInDock ? .regular : .accessory)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.syncDockIcon() }
+        }
+    }
+
     /// Briefly shows the recording overlay in `style` (Settings preview).
     func previewOverlay(_ style: OverlayStyle) {
         overlay.preview(style)
@@ -64,6 +82,7 @@ final class AppState {
         modifierMonitor.onHoldCancelled = { [dictation] in dictation.pushToTalkCancelled() }
         syncModifierShortcut()
         overlay.start()
+        syncDockIcon()
         if let demo = (Self.launchArgument("overlayDemo") as? String).flatMap(OverlayStyle.init(rawValue:)) {
             overlay.preview(demo, seconds: 6)
         }

@@ -44,4 +44,5 @@ struct MenuBarContent: View {
         openWindow(id: MainWindow.id)
         NSApp.activate()
     }
+
 }

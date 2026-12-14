@@ -2,6 +2,15 @@
 
 Menu-bar app: press a hotkey, speak, and the transcript is pasted into the app in front. It also runs the local HTTP server the Apple Watch app talks to (see [`docs/API.md`](../docs/API.md)). All transcription runs on this Mac.
 
+## Install
+
+```sh
+./install.sh   # builds Release, copies to /Applications, launches it
+```
+
+Then open it like any app (Spotlight, Launchpad, the Dock). Re-run the script after pulling changes.
+Turn off "Show Voice2Text in the Dock" in Settings for a menu-bar-only app.
+
 ## Build and run
 
 Requirements: macOS 26+ on Apple Silicon, Xcode 26+, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -23,7 +32,7 @@ xcodebuild -project Voice2Text.xcodeproj -scheme Voice2Text -destination 'platfo
 
 The first build downloads the Swift packages (FluidAudio, WhisperKit, KeyboardShortcuts), which takes a few minutes.
 
-The app has no Dock icon. Look for the microphone in the menu bar: **Open Voice2Text…** opens the window with History, Dashboard, Models and Settings.
+The window (History, Dashboard, Models, Settings) opens at launch and from the Dock icon. The microphone in the menu bar shows the dictation state and has the same shortcuts.
 
 ## First launch
 

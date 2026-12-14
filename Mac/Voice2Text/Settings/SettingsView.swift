@@ -50,6 +50,7 @@ struct SettingsView: View {
                 Text("Off: the transcript stays on the clipboard. Watch dictations always stay on the clipboard.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Play start/stop sounds", isOn: $preferences.playSounds)
+                Toggle("Show Voice2Text in the Dock", isOn: $preferences.showInDock)
             }
 
             Section("Permissions") {
