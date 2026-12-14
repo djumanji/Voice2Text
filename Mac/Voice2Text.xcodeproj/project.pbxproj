@@ -54,7 +54,9 @@
 		CB9F2584A5B8AE29703A5EA7 /* NetworkInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9552A5B69FF414BF537354F3 /* NetworkInfo.swift */; };
 		CE15A8627AD67C08660315EC /* SilenceDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66D18F52DAC304CEB4DF8EA0 /* SilenceDetector.swift */; };
 		D82B1EF8A9A93D4866F00036 /* APIRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65AE193ABE4D809187128FDF /* APIRouter.swift */; };
+		D8FE552D73AEE7A832B993B5 /* SpeechTrimmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B936B5E4A58833C3F2D53EFC /* SpeechTrimmerTests.swift */; };
 		DE60720E8CCC6030F35454F1 /* MainWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DA6D136C9E8601841F315FC /* MainWindow.swift */; };
+		E6E3656BB7B4B79E89B45FDA /* SpeechTrimmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A6509DAC351D41F1FC280C2 /* SpeechTrimmer.swift */; };
 		E7AB61EC87F58CB0242D427F /* APIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 935E120026AA5D25F27ECBAF /* APIModels.swift */; };
 		EBA7C7D10996E9A05833BD4E /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55808E281C2B9ACC434FBF3 /* MenuBarContent.swift */; };
 		F153C9E592BBAAA250444085 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06F3D540A55D59762727A6EB /* Preferences.swift */; };
@@ -110,6 +112,7 @@
 		9552A5B69FF414BF537354F3 /* NetworkInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkInfo.swift; sourceTree = "<group>"; };
 		96D4935543EBA0D11F86B978 /* ModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManager.swift; sourceTree = "<group>"; };
 		98D3B6CBBF2949C9B96D319A /* Voice2TextApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voice2TextApp.swift; sourceTree = "<group>"; };
+		9A6509DAC351D41F1FC280C2 /* SpeechTrimmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTrimmer.swift; sourceTree = "<group>"; };
 		9CAF33B344355C407535FF1E /* ParakeetEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParakeetEngine.swift; sourceTree = "<group>"; };
 		9D512DB918B0DE3B89810F43 /* DashboardStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStats.swift; sourceTree = "<group>"; };
 		A1681AEE0F5174909E4D8594 /* TranscriptionEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionEngine.swift; sourceTree = "<group>"; };
@@ -118,6 +121,7 @@
 		AFD89D1E948A074C7DF88A02 /* AppleSpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSpeechEngine.swift; sourceTree = "<group>"; };
 		B6F61F2B4FBE774360806B38 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		B79C7273CCE993B7792CC5FA /* Voice2Text.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Voice2Text.entitlements; sourceTree = "<group>"; };
+		B936B5E4A58833C3F2D53EFC /* SpeechTrimmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTrimmerTests.swift; sourceTree = "<group>"; };
 		BEA3F44E13FAF429CFCF0B96 /* CohereEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereEngine.swift; sourceTree = "<group>"; };
 		C509E9EF0C0EABE85218488F /* DashboardStatsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardStatsTests.swift; sourceTree = "<group>"; };
 		D5304285090E5BB8DD553487 /* PairingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingStore.swift; sourceTree = "<group>"; };
@@ -276,6 +280,7 @@
 				393C87F28681923AA83E7A03 /* AudioFormat.swift */,
 				0265125A51115707D84E60AB /* MicRecorder.swift */,
 				66D18F52DAC304CEB4DF8EA0 /* SilenceDetector.swift */,
+				9A6509DAC351D41F1FC280C2 /* SpeechTrimmer.swift */,
 			);
 			path = Audio;
 			sourceTree = "<group>";
@@ -312,6 +317,7 @@
 				7DAF6CE33D8C73D0E67033B6 /* ModelUpdatesTests.swift */,
 				5BBC2B7F2EF3381501A2DDCC /* ModifierKeyTests.swift */,
 				07D7613E828E587D0BBC869A /* SilenceDetectorTests.swift */,
+				B936B5E4A58833C3F2D53EFC /* SpeechTrimmerTests.swift */,
 				E92134854952B3D9DBCB4E94 /* TextStatsTests.swift */,
 			);
 			path = Voice2TextTests;
@@ -439,6 +445,7 @@
 				F4B11BAD966F91F29D808136 /* ModelUpdatesTests.swift in Sources */,
 				3B5BE046D499CA9D796576EC /* ModifierKeyTests.swift in Sources */,
 				A92EED86CDA79E992DDE935E /* SilenceDetectorTests.swift in Sources */,
+				D8FE552D73AEE7A832B993B5 /* SpeechTrimmerTests.swift in Sources */,
 				8A946FE31DEE85F775B81615 /* TextStatsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -483,6 +490,7 @@
 				1CA668DE4B0F3BEFAAB75F69 /* SettingsView.swift in Sources */,
 				BDB8DFD6F4C0EBF7D9FF563C /* ShortcutRecorder.swift in Sources */,
 				CE15A8627AD67C08660315EC /* SilenceDetector.swift in Sources */,
+				E6E3656BB7B4B79E89B45FDA /* SpeechTrimmer.swift in Sources */,
 				B2F84ECBB0C6CF28076220F1 /* TextStats.swift in Sources */,
 				86E6CE29B0D4F8ACF5C52D59 /* TranscriptionEngine.swift in Sources */,
 				87D5AB2F772BBA146A04EA2B /* Voice2TextApp.swift in Sources */,

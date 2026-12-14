@@ -18,6 +18,8 @@ final class Preferences {
         static let modifierShortcut = "modifierShortcut"
         static let showInDock = "showInDock"
         static let showTranscriptAfterDictation = "showTranscriptAfterDictation"
+        static let reduceNoise = "reduceNoise"
+        static let trimNonSpeech = "trimNonSpeech"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -42,6 +44,16 @@ final class Preferences {
         didSet { defaults.set(showTranscriptAfterDictation, forKey: Key.showTranscriptAfterDictation) }
     }
 
+    /// Apple voice processing on the Mac mic (noise suppression, echo cancellation).
+    var reduceNoise: Bool {
+        didSet { defaults.set(reduceNoise, forKey: Key.reduceNoise) }
+    }
+
+    /// Cut non-speech parts (noise, pauses) out of recordings before transcribing (Mac and watch).
+    var trimNonSpeech: Bool {
+        didSet { defaults.set(trimNonSpeech, forKey: Key.trimNonSpeech) }
+    }
+
     /// Show the app in the Dock and ⌘-Tab (off: menu bar only).
     var showInDock: Bool {
         didSet { defaults.set(showInDock, forKey: Key.showInDock) }
@@ -64,6 +76,8 @@ final class Preferences {
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
+        reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? true
+        trimNonSpeech = defaults.object(forKey: Key.trimNonSpeech) as? Bool ?? true
         showTranscriptAfterDictation = defaults.object(forKey: Key.showTranscriptAfterDictation) as? Bool ?? true
         if let stored = defaults.string(forKey: Key.modifierShortcut) {
             modifierShortcut = ModifierKey(rawValue: stored)

@@ -14,14 +14,27 @@ final class MicRecorder {
         }
     }
 
-    func start() throws {
+    /// - Parameter reduceNoise: Apple's voice processing (noise suppression + echo cancellation, the same
+    ///   as FaceTime). It also lets the user pick Voice Isolation in Control Center → Mic Mode.
+    func start(reduceNoise: Bool = false) throws {
         guard !isRecording else { return }
         let input = engine.inputNode
+        if input.isVoiceProcessingEnabled != reduceNoise {
+            // Can only change while the engine is stopped (it is, between recordings).
+            try input.setVoiceProcessingEnabled(reduceNoise)
+        }
+        if reduceNoise {
+            // Voice processing turns other audio (music, videos) down; keep that to the minimum.
+            input.voiceProcessingOtherAudioDuckingConfiguration =
+                AVAudioVoiceProcessingOtherAudioDuckingConfiguration(enableAdvancedDucking: false, duckingLevel: .min)
+        }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw AudioError.noInputDevice }
         guard let converter = AVAudioConverter(from: format, to: AudioFormat.target) else {
             throw AudioError.unsupportedFormat
         }
+        // Voice processing can report several input channels; the processed voice is on the first.
+        if format.channelCount > 1 { converter.channelMap = [0] }
         let sink = SampleSink(converter: converter)
         Self.installTap(on: input, format: format, sink: sink)
         engine.prepare()
@@ -37,6 +50,25 @@ final class MicRecorder {
 
     /// Loudness (RMS) of the most recent audio buffer, for the recording overlay. 0 when idle.
     var level: Float { sink?.level ?? 0 }
+
+    /// Records 1.5 s and writes a one-line summary (input channels, sample count, loudness) to
+    /// /tmp/voice2text-miccheck.txt. Only runs if microphone access is already granted; audio isn't kept.
+    static func selfCheck(reduceNoise: Bool) async {
+        let out = URL(fileURLWithPath: "/tmp/voice2text-miccheck.txt")
+        func write(_ line: String) { try? (line + "\n").write(to: out, atomically: true, encoding: .utf8) }
+        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { write("mic not authorized"); return }
+        let recorder = MicRecorder()
+        do {
+            try recorder.start(reduceNoise: reduceNoise)
+            let channels = recorder.engine.inputNode.outputFormat(forBus: 0).channelCount
+            try? await Task.sleep(for: .seconds(1.5))
+            let samples = recorder.stop()
+            let rms = samples.isEmpty ? 0 : (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
+            write("ok voiceProcessing=\(reduceNoise) channels=\(channels) samples=\(samples.count) rms=\(rms)")
+        } catch {
+            write("error \(error.localizedDescription)")
+        }
+    }
 
     /// Stops recording and returns the captured samples.
     func stop() -> [Float] {

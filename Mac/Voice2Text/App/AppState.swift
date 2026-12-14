@@ -83,6 +83,11 @@ final class AppState {
         syncModifierShortcut()
         overlay.start()
         syncDockIcon()
+        // `-micCheck 1`: records 1.5 s with voice processing on and writes only the channel count and level
+        // (no audio is kept) to /tmp/voice2text-miccheck.txt. Used to verify the mic pipeline.
+        if Self.launchArgument("micCheck") != nil {
+            Task { await MicRecorder.selfCheck(reduceNoise: true) }
+        }
         if let style = (Self.launchArgument("cardDemo") as? String).flatMap(OverlayStyle.init(rawValue:)) {
             preferences.overlayStyle = style
             dictation.showDemoCard()
@@ -93,6 +98,7 @@ final class AppState {
         server.start()
         Task {
             await models.refresh()
+            if preferences.trimNonSpeech { await SpeechTrimmer.shared.preload() }
             await models.checkForUpdates()
             // `Voice2Text -installModel <id>` installs and selects a model without the UI (handy from Terminal).
             if let id = Self.launchArgument("installModel") as? String,

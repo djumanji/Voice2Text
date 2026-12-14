@@ -205,7 +205,7 @@ final class DictationController {
         }
         guard status == .idle, generation == startGeneration else { return }
         do {
-            try recorder.start()
+            try recorder.start(reduceNoise: preferences.reduceNoise)
             activeSource = .mac
             recordingStartedAt = Date()
             status = .recording
@@ -231,8 +231,9 @@ final class DictationController {
 
         guard duration >= 0.3 else { report("Recording too short."); return }
         guard !SilenceDetector.isSilent(samples) else { report("No speech detected."); return }
+        guard let speech = await speechOnly(samples) else { report("No speech detected."); return }
         do {
-            let (text, modelId) = try await models.transcribe(samples)
+            let (text, modelId) = try await models.transcribe(speech)
             guard !text.isEmpty else { report("No speech detected."); return }
             let front = NSWorkspace.shared.frontmostApplication
             let target = front?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : front
@@ -250,6 +251,15 @@ final class DictationController {
             }
         } catch {
             report("Transcription failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// The recording with non-speech parts removed (if that's on), or nil when it holds no speech at all.
+    private func speechOnly(_ samples: [Float]) async -> [Float]? {
+        guard preferences.trimNonSpeech else { return samples }
+        switch await SpeechTrimmer.shared.trim(samples) {
+        case .speech(let speech): return speech
+        case .noSpeech: return nil
         }
     }
 
@@ -305,11 +315,12 @@ extension DictationController: APIBackend {
         }
         guard !decoded.samples.isEmpty else { throw .badRequest("The audio is empty.") }
         guard !SilenceDetector.isSilent(decoded.samples) else { throw .transcriptionFailed("No speech detected.") }
+        guard let speech = await speechOnly(decoded.samples) else { throw .transcriptionFailed("No speech detected.") }
         let duration = upload.durationSec.flatMap { $0 > 0 ? $0 : nil } ?? decoded.durationSec
 
         let text: String, modelId: String
         do {
-            (text, modelId) = try await models.transcribe(decoded.samples)
+            (text, modelId) = try await models.transcribe(speech)
         } catch let error as TranscriptionError {
             if case .modelMissing = error { throw .noModel }
             throw .transcriptionFailed(error.localizedDescription)
