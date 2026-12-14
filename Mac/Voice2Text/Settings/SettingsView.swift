@@ -16,7 +16,7 @@ struct SettingsView: View {
         @Bindable var preferences = state.preferences
         Form {
             Section("Recording display") {
-                HStack(spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 12) {
                     ForEach(OverlayStyle.allCases) { style in
                         Button {
                             preferences.overlayStyle = style

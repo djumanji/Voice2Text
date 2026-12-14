@@ -60,6 +60,7 @@ final class RecordingOverlayController {
                 // Syllable-like bursts: fast wobble under a slower envelope.
                 let rms = 0.004 + 0.12 * abs(sin(t * 9)) * (0.5 + 0.5 * sin(t * 2.3))
                 self.history.push(rms: Float(rms))
+                self.history.pushBands(LevelHistory.demoBands(time: t))
                 try? await Task.sleep(for: .milliseconds(33))
             }
             guard let self, !Task.isCancelled, self.dictation.status == .idle else { return }
@@ -124,6 +125,11 @@ final class RecordingOverlayController {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
             size = CGSize(width: 332, height: 170)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
+        case .terrain:
+            content = AnyView(TerrainOverlay(history: history, phase: phase, chrome: chrome)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
+            size = CGSize(width: 440, height: 380)
+            origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 4)
         case .capsule, .none:
             content = AnyView(CapsuleOverlay(history: history, phase: phase, chrome: chrome)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
@@ -260,6 +266,7 @@ final class RecordingOverlayController {
             Task { @MainActor in
                 guard let self else { return }
                 self.history.push(rms: self.dictation.micLevel)
+                if self.shownStyle == .terrain { self.history.pushBands(self.dictation.micBands()) }
             }
         }
     }

@@ -1,3 +1,4 @@
+import Accelerate
 @preconcurrency import AVFoundation
 
 /// Records the Mac microphone with AVAudioEngine and returns 16 kHz mono samples.
@@ -46,6 +47,15 @@ final class MicRecorder {
         }
         self.sink = sink
         isRecording = true
+    }
+
+    let analyzer = SpectrumAnalyzer()
+    let silentBands = [Float](repeating: 0, count: SpectrumAnalyzer.bandCount)
+
+    /// Band levels (0…1) of the last ~32 ms of audio. Zeros when idle.
+    func spectrum() -> [Float] {
+        guard isRecording, let sink else { return silentBands }
+        return analyzer.bands(from: sink.snapshot(last: SpectrumAnalyzer.size)[...])
     }
 
     /// Loudness (RMS) of the most recent audio buffer, for the recording overlay. 0 when idle.
@@ -154,5 +164,65 @@ nonisolated final class SampleSink: @unchecked Sendable {
             defer { samples = [] }
             return samples
         }
+    }
+}
+
+/// A cheap FFT spectrum: 512 samples (32 ms at 16 kHz) folded into 32 log-spaced bands, 80 Hz to 7.6 kHz.
+final class SpectrumAnalyzer {
+    static let size = 512
+    static let bandCount = 32
+    private let log2n: vDSP_Length = 9
+    nonisolated(unsafe) private let setup: FFTSetup
+    private var window = [Float](repeating: 0, count: size)
+    private var windowed = [Float](repeating: 0, count: size)
+    private var real = [Float](repeating: 0, count: size / 2)
+    private var imag = [Float](repeating: 0, count: size / 2)
+    private var mags = [Float](repeating: 0, count: size / 2)
+    private var edges = [Int](repeating: 0, count: bandCount + 1)
+
+    init() {
+        setup = vDSP_create_fftsetup(9, FFTRadix(kFFTRadix2))!
+        vDSP_hann_window(&window, vDSP_Length(Self.size), Int32(vDSP_HANN_NORM))
+        let binWidth = AudioFormat.sampleRate / Double(Self.size)
+        for b in 0...Self.bandCount {
+            let hz = 80 * pow(7600.0 / 80, Double(b) / Double(Self.bandCount))
+            edges[b] = max(Int(hz / binWidth), b == 0 ? 1 : edges[b - 1] + 1)
+        }
+    }
+
+    deinit { vDSP_destroy_fftsetup(setup) }
+
+    func bands(from samples: ArraySlice<Float>) -> [Float] {
+        var out = [Float](repeating: 0, count: Self.bandCount)
+        guard samples.count >= 64 else { return out }
+        // Newest samples at the end of the window; shorter input is zero-padded in front.
+        for i in 0..<Self.size { windowed[i] = 0 }
+        let offset = Self.size - samples.count > 0 ? Self.size - samples.count : 0
+        var i = offset
+        for s in samples.suffix(Self.size) { windowed[i] = s; i += 1 }
+        vDSP_vmul(windowed, 1, window, 1, &windowed, 1, vDSP_Length(Self.size))
+        real.withUnsafeMutableBufferPointer { r in
+            imag.withUnsafeMutableBufferPointer { im in
+                var split = DSPSplitComplex(realp: r.baseAddress!, imagp: im.baseAddress!)
+                windowed.withUnsafeBufferPointer { w in
+                    w.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: Self.size / 2) {
+                        vDSP_ctoz($0, 2, &split, 1, vDSP_Length(Self.size / 2))
+                    }
+                }
+                vDSP_fft_zrip(setup, &split, 1, log2n, FFTDirection(kFFTDirection_Forward))
+                mags.withUnsafeMutableBufferPointer { vDSP_zvmags(&split, 1, $0.baseAddress!, 1, vDSP_Length(Self.size / 2)) }
+            }
+        }
+        let norm = Float(Self.size * Self.size)
+        for b in 0..<Self.bandCount {
+            let hi = min(max(edges[b + 1], edges[b] + 1), Self.size / 2)
+            var peak: Float = 0
+            for k in edges[b]..<hi { peak = max(peak, mags[k]) }
+            let db = 10 * log10(peak / norm + 1e-12)
+            // Speech tilts toward the lows; lift the highs a little so the whole range shows.
+            let tilt = 14 * Float(b) / Float(Self.bandCount)
+            out[b] = pow(min(max((db + tilt + 80) / 70, 0), 1), 1.5)
+        }
+        return out
     }
 }

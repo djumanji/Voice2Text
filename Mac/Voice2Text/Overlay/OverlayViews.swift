@@ -2,7 +2,7 @@ import SwiftUI
 
 /// How the floating recording indicator looks.
 enum OverlayStyle: String, CaseIterable, Identifiable {
-    case panel, notch, capsule, none
+    case panel, notch, capsule, terrain, none
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum OverlayStyle: String, CaseIterable, Identifiable {
         case .panel: "Panel"
         case .notch: "Notch"
         case .capsule: "Capsule"
+        case .terrain: "Terrain"
         case .none: "None"
         }
     }
@@ -96,6 +97,71 @@ final class LevelHistory {
 
     func reset() {
         values = Array(repeating: 0, count: values.count)
+        terrain = Array(repeating: 0, count: Self.terrainRows * Self.terrainCols)
+        pending = Array(repeating: 0, count: Self.terrainCols)
+        ticks = 0
+    }
+
+    // MARK: Terrain
+
+    static let terrainRows = 36
+    static let terrainCols = 32
+    /// Seconds between two terrain rows (a row is pushed every third level tick).
+    static let rowInterval = 0.1
+
+    /// Row heights 0…1, row 0 (the front) newest. Columns are frequency bands, low to high.
+    private(set) var terrain = [Float](repeating: 0, count: terrainRows * terrainCols)
+    @ObservationIgnored private(set) var lastRowTime = Date.timeIntervalSinceReferenceDate
+    @ObservationIgnored private var pending = [Float](repeating: 0, count: terrainCols)
+    @ObservationIgnored private var ticks = 0
+    @ObservationIgnored private var serial = 0
+
+    /// Called every level tick (about 30 Hz) with fresh band levels; every third call a new row is committed.
+    func pushBands(_ bands: [Float]) {
+        for c in 0..<min(bands.count, pending.count) { pending[c] = max(pending[c], bands[c]) }
+        ticks += 1
+        guard ticks >= 3 else { return }
+        ticks = 0
+        pushRow(pending)
+        for c in 0..<pending.count { pending[c] = 0 }
+    }
+
+    /// Adds a row at the front: smoothed against the previous one, shaped into a ridge (mountains in the middle,
+    /// calm at the edges) with a little smooth noise so silence is a gentle low terrain rather than a flat sheet.
+    func pushRow(_ bands: [Float]) {
+        let cols = Self.terrainCols
+        serial += 1
+        var row = [Float](repeating: 0, count: cols)
+        for c in 0..<cols {
+            let previous = terrain[c]
+            let target = c < bands.count ? bands[c] : 0
+            let neighbours = (c > 0 ? bands[min(c - 1, bands.count - 1)] : target) * 0.25
+                + target * 0.5 + (c + 1 < bands.count ? bands[c + 1] : target) * 0.25
+            row[c] = previous + (neighbours - previous) * (neighbours > previous ? 0.75 : 0.4)
+        }
+        let s = Float(serial)
+        for c in 0..<cols {
+            let x = Float(c) / Float(cols - 1)
+            let envelope = pow(sin(.pi * x), 0.7)                 // 0 at both edges
+            let noise = 0.045 * (sin(x * 9 + s * 0.11) + sin(x * 23 - s * 0.07) * 0.7 + sin(x * 47 + s * 0.31) * 0.5) + 0.075
+            row[c] = min(1, max(0, row[c] * 0.95 + noise) * (0.25 + 0.75 * envelope))
+        }
+        terrain.removeLast(cols)
+        terrain.insert(contentsOf: row, at: 0)
+        lastRowTime = Date.timeIntervalSinceReferenceDate
+    }
+
+    /// A fake voice spectrum for demos and previews: formant-like bumps that drift with time.
+    static func demoBands(time t: Double) -> [Float] {
+        let level = 0.5 + 0.5 * sin(t * 2.3)
+        let burst = abs(sin(t * 5.5)) * level
+        return (0..<terrainCols).map { c in
+            let x = Double(c) / Double(terrainCols - 1)
+            let f1 = exp(-pow((x - (0.25 + 0.08 * sin(t * 1.3))) / 0.12, 2))
+            let f2 = exp(-pow((x - (0.55 + 0.1 * sin(t * 0.9 + 1))) / 0.1, 2)) * 0.8
+            let f3 = exp(-pow((x - 0.8) / 0.08, 2)) * 0.45 * burst
+            return Float(min(1, (f1 + f2 + f3) * (0.15 + 0.85 * burst)))
+        }
     }
 }
 
@@ -288,12 +354,152 @@ struct CapsuleOverlay: View {
     }
 }
 
+/// A topographic wireframe: a block of terrain made of thin teal ridge lines on a near-black slab.
+/// The front row is the voice right now (columns = frequency bands); older rows recede into the distance.
+struct TerrainOverlay: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+    var chrome = OverlayChrome()
+
+    static let background = Color(red: 0.043, green: 0.059, blue: 0.071)
+    static let mint = Color(red: 0.37, green: 0.83, blue: 0.70)
+
+    var body: some View {
+        let hasText = !chrome.liveText.isEmpty
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                if phase == .recording {
+                    PulsingDot()
+                } else {
+                    Image(systemName: fromWatchSymbol)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Self.mint)
+                        .symbolEffect(.pulse)
+                }
+                Text(phase.title.uppercased())
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .tracking(1.2)
+                    .foregroundStyle(Self.mint.opacity(0.75))
+                Spacer()
+                if chrome.locked, phase == .recording {
+                    Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Self.mint.opacity(0.85))
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 13)
+            TerrainCanvas(history: history, phase: phase)
+                .frame(width: 400, height: 196)
+            if hasText {
+                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.9), size: 12, width: 368)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 2)
+                    .padding(.bottom, 14)
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hasText)
+        .frame(width: 400)
+        .background(shape.fill(Self.background))
+        .overlay(shape.strokeBorder(Self.mint.opacity(0.28), lineWidth: 0.75))
+        .shadow(color: .black.opacity(0.5), radius: 16, y: 8)
+        .padding(20)
+    }
+
+    private var fromWatchSymbol: String {
+        if case .transcribing(let fromWatch) = phase, fromWatch { return "applewatch" }
+        return "text.bubble"
+    }
+}
+
+/// Draws the terrain back to front: each row fills the area under its ridge with the background colour
+/// (so nearer rows hide the ones behind), then strokes the ridge.
+private struct TerrainCanvas: View {
+    let history: LevelHistory
+    let phase: OverlayPhase
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            Canvas { canvas, size in
+                draw(canvas: &canvas, size: size, time: context.date.timeIntervalSinceReferenceDate)
+            }
+        }
+    }
+
+    private func draw(canvas: inout GraphicsContext, size: CGSize, time t: Double) {
+        let rows = LevelHistory.terrainRows, cols = LevelHistory.terrainCols
+        let terrain = history.terrain
+        let transcribing = phase.isTranscribing
+        let mint = TerrainOverlay.mint
+        let bg = TerrainOverlay.background
+
+        let skew: CGFloat = 1.3, dy: CGFloat = 2.1, thickness: CGFloat = 8, maxHeight: CGFloat = 104
+        let left: CGFloat = 20
+        let frontWidth = size.width - left * 2 - CGFloat(rows) * skew
+        let dx = frontWidth / CGFloat(cols - 1)
+        let yFront = size.height - thickness - 6
+        let depthShift = CGFloat(rows) * skew, depthRise = CGFloat(rows) * dy
+
+        // The slab: top outline, front face and right face.
+        var slab = Path()
+        let fl = CGPoint(x: left, y: yFront), fr = CGPoint(x: left + frontWidth, y: yFront)
+        let br = CGPoint(x: fr.x + depthShift, y: yFront - depthRise), bl = CGPoint(x: fl.x + depthShift, y: yFront - depthRise)
+        slab.move(to: fl); slab.addLine(to: fr); slab.addLine(to: br); slab.addLine(to: bl); slab.closeSubpath()
+        slab.move(to: fl); slab.addLine(to: CGPoint(x: fl.x, y: fl.y + thickness))
+        slab.addLine(to: CGPoint(x: fr.x, y: fr.y + thickness)); slab.addLine(to: CGPoint(x: br.x, y: br.y + thickness))
+        slab.addLine(to: br)
+        slab.move(to: fr); slab.addLine(to: CGPoint(x: fr.x, y: fr.y + thickness))
+        canvas.stroke(slab, with: .color(mint.opacity(0.4)), style: StrokeStyle(lineWidth: 0.8, lineJoin: .round))
+
+        // Rows scroll back smoothly between two row pushes.
+        let f = CGFloat(min(max((t - history.lastRowTime) / LevelHistory.rowInterval, 0), 1))
+        let scan = transcribing ? CGFloat((t * 0.55).truncatingRemainder(dividingBy: 1.4)) * CGFloat(cols) / 1.0 - 4 : -100
+
+        var points = [CGPoint](repeating: .zero, count: cols)
+        for r in stride(from: rows - 1, through: 0, by: -1) {
+            let d = CGFloat(r) + f
+            let perspective = 1 - 0.011 * d
+            let base = yFront - d * dy
+            let x0 = left + d * skew
+            var ridge = Path()
+            var fill = Path()
+            for c in 0..<cols {
+                var h = CGFloat(terrain[r * cols + c]) * maxHeight * perspective
+                if transcribing { h *= 1 + 0.07 * CGFloat(sin(t * 2.2 + Double(c) * 0.5 - Double(d) * 0.3)) }
+                let p = CGPoint(x: x0 + CGFloat(c) * dx, y: base - h)
+                if c == 0 { ridge.move(to: p); fill.move(to: CGPoint(x: p.x, y: base)); fill.addLine(to: p) }
+                else { ridge.addLine(to: p); fill.addLine(to: p) }
+                points[c] = p
+            }
+            fill.addLine(to: CGPoint(x: x0 + CGFloat(cols - 1) * dx, y: base))
+            fill.closeSubpath()
+            canvas.fill(fill, with: .color(bg))
+            let near = 1 - CGFloat(r) / CGFloat(rows)
+            if r < 14 {
+                canvas.stroke(ridge, with: .color(mint.opacity(0.10 * Double(near))), style: StrokeStyle(lineWidth: 3.2, lineJoin: .round))
+            }
+            canvas.stroke(ridge, with: .color(mint.opacity(0.28 + 0.67 * Double(near))), style: StrokeStyle(lineWidth: 0.9, lineJoin: .round))
+            if transcribing {
+                // A soft bright band sweeping across the frozen terrain.
+                for c in 0..<(cols - 1) {
+                    let weight = 1 - abs(CGFloat(c) + 0.5 - scan) / 4
+                    guard weight > 0.05 else { continue }
+                    var seg = Path()
+                    seg.move(to: points[c]); seg.addLine(to: points[c + 1])
+                    canvas.stroke(seg, with: .color(Color(red: 0.8, green: 1, blue: 0.93).opacity(Double(weight) * 0.9 * (0.4 + 0.6 * Double(near)))),
+                                  style: StrokeStyle(lineWidth: 1.1, lineCap: .round))
+                }
+            }
+        }
+    }
+}
+
 /// Small static previews for the Settings picker.
 struct OverlayStylePreview: View {
     let style: OverlayStyle
     @State private var history: LevelHistory = {
         let h = LevelHistory()
         for i in 0..<48 { h.push(rms: Float(0.02 + 0.12 * abs(sin(Double(i) * 0.5)))) }
+        for r in 0..<LevelHistory.terrainRows { h.pushRow(LevelHistory.demoBands(time: Double(LevelHistory.terrainRows - r) * 0.1)) }
         return h
     }()
 
@@ -315,6 +521,9 @@ struct OverlayStylePreview: View {
             case .capsule:
                 CapsuleOverlay(history: history, phase: .recording)
                     .scaleEffect(0.7)
+            case .terrain:
+                TerrainOverlay(history: history, phase: .recording)
+                    .scaleEffect(0.3)
             case .none:
                 Image(systemName: "eye.slash").font(.title2).foregroundStyle(.secondary)
             }
@@ -338,7 +547,7 @@ struct TranscriptCardView: View {
     @State private var appeared = false
 
     /// Capsule and Notch get dark glass; Panel gets the light material it uses while recording.
-    private var dark: Bool { style == .capsule || style == .notch }
+    private var dark: Bool { style == .capsule || style == .notch || style == .terrain }
     private static let radius: CGFloat = 24
 
     private var title: String {

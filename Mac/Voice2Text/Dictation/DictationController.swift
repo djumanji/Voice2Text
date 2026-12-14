@@ -103,6 +103,15 @@ final class DictationController {
         return recorder.level
     }
 
+    /// Coarse spectrum (32 log-spaced bands, 0…1) of the newest audio, for the terrain overlay.
+    func micBands() -> [Float] {
+        if activeSource == .watch {
+            guard let samples = sessions.session?.samples, !samples.isEmpty else { return recorder.silentBands }
+            return recorder.analyzer.bands(from: samples.suffix(SpectrumAnalyzer.size))
+        }
+        return recorder.spectrum()
+    }
+
     func registerHotkey() {
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in self?.hotkeyDown() }
         KeyboardShortcuts.onKeyUp(for: .toggleDictation) { [weak self] in self?.hotkeyUp() }
