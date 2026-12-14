@@ -1,4 +1,4 @@
-# Watch ↔ Mac API contract (v1)
+# Watch ↔ Mac API contract (v1 + v2)
 
 This file is the **only** coupling between `Mac/` and `Watch/`. Change it only on purpose, in both apps at once.
 
@@ -19,15 +19,16 @@ This file is the **only** coupling between `Mac/` and `Watch/`. Change it only o
 ## Errors
 
 Any non-2xx response has the JSON body `{"error": "<machine_code>", "message": "<human readable>"}`.
-Error codes: `unauthorized`, `bad_request`, `no_model` (no speech model installed/selected), `transcription_failed`, `paste_failed`, `busy`.
+Error codes and statuses: `unauthorized` 401, `bad_request` 400 (404/405/413 for unknown route, wrong method, too large), `unknown_session` 404, `busy` 409, `no_model` 503, `transcription_failed` 500 (`"No speech detected."` when there's no speech), `paste_failed`.
 
 ## Endpoints
 
 ### `GET /v1/status`  (no auth)
 ```json
-{ "name": "Cemre's MacBook Pro", "apiVersion": 1, "model": "Parakeet TDT 0.6B v3", "ready": true }
+{ "name": "Cemre's MacBook Pro", "apiVersion": 2, "model": "Parakeet TDT 0.6B v3", "ready": true,
+  "features": ["streaming", "voiceRouting", "deliver"] }
 ```
-`ready` is false while no model is installed or loaded.
+`ready` is false while no model is installed or loaded. `apiVersion` is 2 for Macs that implement the v2 section below; `features` is absent on v1 Macs. Clients must ignore unknown fields.
 
 ### `GET /v1/apps`
 The regular (Dock-visible) apps open on the Mac, recently used first, not counting Voice2Text itself.
@@ -42,11 +43,14 @@ The regular (Dock-visible) apps open on the Mac, recently used first, not counti
 ```
 `lastUsedBundleId` is the target of the last watch dictation (or null). The watch preselects it.
 
-### `POST /v1/dictations?target=<bundleId>`
+### `POST /v1/dictations?target=<bundleId>&deliver=<paste|history>&recordedAt=<ISO8601>`
 - The body is the raw audio file. Headers:
   - `Content-Type: audio/mp4` (AAC `.m4a`, what the watch sends) or `audio/wav`
   - `X-Audio-Duration: <seconds, float>` (optional; the Mac computes it if missing)
 - `target` is optional. If it's left out, the text is pasted into the frontmost app.
+- *(v2)* `deliver` is optional, default `paste`. `history` means: transcribe, save to History, copy to the clipboard and show the "sent later" card, but **don't paste** (used for queued recordings).
+- *(v2)* `recordedAt` is optional: when the audio was recorded (ISO 8601 with time zone). History uses it as the dictation's date.
+- *(v2)* Voice routing (WATCH_SPEC §2) applies, unless `deliver=history`.
 - Synchronous: the Mac decodes → transcribes → saves to history → brings the target app forward → pastes (⌘V) → responds. The watch should allow up to 120 s.
 - The text is always copied to the clipboard too, even when pasting fails.
 - Max body size 50 MB (around 10+ minutes of AAC).
@@ -63,11 +67,36 @@ The regular (Dock-visible) apps open on the Mac, recently used first, not counti
   "targetApp": "Slack"
 }
 ```
+*(v2)* Responses also include `"routedBy": "voice" | "target" | "frontmost" | "none"`, which says how the destination app was chosen (`none` for `deliver=history`). `targetApp` is the app actually used.
+
 `pasted:false` (with a 200) means the text was transcribed and copied but couldn't be pasted, e.g. the Accessibility permission is missing or the app has quit. The watch shows "Copied to clipboard" in that case.
+
+## v2: streaming sessions (live text)
+
+One session per dictation. There's at most **one active session** at a time; creating a new one cancels any older active session. A session expires after 60 s without a request.
+
+### `POST /v2/sessions`
+Body (JSON): `{ "target": "<bundleId or null>", "sampleRate": 16000, "format": "pcm_s16le" }`
+→ `201 { "sessionId": "<uuid>" }`. Returns `409 busy` if a Mac hotkey dictation or v1 upload is being transcribed right now.
+
+### `POST /v2/sessions/<id>/audio?seq=<n>`
+- Body: raw little-endian Int16 PCM, mono, 16 kHz (≈1 s ≈ 32 KB per chunk; any size up to 1 MB).
+- `seq` starts at 0 and increases by 1 per chunk. A repeated `seq` (a retry) is acknowledged and not appended twice. A gap returns `409 {"error":"bad_request","message":"Missing chunk <n>"}`, and the client resends from that number.
+- → `200 { "received": <n>, "partial": "text so far", "audioSec": 12.4 }`. `partial` may lag behind the audio by about a second; it is `""` until the first partial pass finishes.
+
+### `POST /v2/sessions/<id>/finish`
+Body (JSON): `{ "target": "<bundleId or null>", "deliver": "paste" | "history" }`. `target` here overrides the session's.
+→ the same 200 body as `POST /v1/dictations` (including `routedBy`). The session is closed afterwards. The client should allow 120 s.
+
+### `DELETE /v2/sessions/<id>`
+Cancels and discards the audio. → `204`.
+
+Unknown or expired session → `404 {"error":"unknown_session"}`.
 
 ## Audio the watch sends
 
-The watch records with AVAudioRecorder: AAC, 16 kHz, mono, `.m4a`. The Mac decodes with AVFoundation and converts to whatever the engine needs (16 kHz mono Float32).
+- v1: AAC `.m4a` or 16 kHz mono 16-bit `.wav`. The Mac decodes with AVFoundation and converts to what the engine needs (16 kHz mono Float32).
+- v2 sessions: raw 16 kHz mono Int16 PCM chunks (above).
 
 ## WPM definition
 
