@@ -34,6 +34,12 @@ final class PairingStore {
         let saved = defaults.integer(forKey: Key.maxMinutes)
         maxRecordingMinutes = Self.maxMinuteChoices.contains(saved) ? saved : 5
         target = defaults.data(forKey: Key.target).flatMap { try? JSONDecoder().decode(TargetChoice.self, from: $0) }
+        // Paired from the Mac at install time (launch arguments -v2t.host / -v2t.code): keep them.
+        let args = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        if args[Key.host] != nil || args[Key.code] != nil {
+            defaults.set(host, forKey: Key.host)
+            defaults.set(code, forKey: Key.code)
+        }
     }
 
     var isConfigured: Bool { MacEndpoint(host: host, token: code) != nil && Self.isValidCode(code) }
