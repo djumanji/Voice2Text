@@ -20,6 +20,9 @@ final class Preferences {
         static let showTranscriptAfterDictation = "showTranscriptAfterDictation"
         static let reduceNoise = "reduceNoise"
         static let trimNonSpeech = "trimNonSpeech"
+        static let defaultStyle = "defaultStyle"
+        static let appStyles = "appStyles"
+        static let styleOverride = "styleOverride"
         static let voiceRouting = "voiceRouting"
         static let voiceAliases = "voiceAliases"
     }
@@ -52,6 +55,33 @@ final class Preferences {
     }
 
     /// Cut non-speech parts (noise, pauses) out of recordings before transcribing (Mac and watch).
+    /// Style for apps without their own (Settings → Styles).
+    var defaultStyle: TextStyle {
+        didSet { defaults.set(defaultStyle.rawValue, forKey: Key.defaultStyle) }
+    }
+
+    /// Per-app styles: bundle id → style.
+    var appStyles: [String: TextStyle] {
+        didSet { defaults.set(appStyles.mapValues(\.rawValue), forKey: Key.appStyles) }
+    }
+
+    /// Quick switch (menu bar / overlay): one style for every app until set back to Automatic (nil).
+    var styleOverride: TextStyle? {
+        didSet { defaults.set(styleOverride?.rawValue, forKey: Key.styleOverride) }
+    }
+
+    /// The style for a dictation going to `bundleId`.
+    func style(for bundleId: String?) -> TextStyle {
+        if let styleOverride { return styleOverride }
+        if let bundleId, let style = appStyles[bundleId] { return style }
+        return defaultStyle
+    }
+
+    /// True if any dictation could get rewritten (worth warming up the model when recording starts).
+    var anyStyleInUse: Bool {
+        (styleOverride ?? defaultStyle) != .asIs || appStyles.values.contains { $0 != .asIs }
+    }
+
     var trimNonSpeech: Bool {
         didSet { defaults.set(trimNonSpeech, forKey: Key.trimNonSpeech) }
     }
@@ -93,6 +123,9 @@ final class Preferences {
         // Off by default: voice processing adds ~1.2 s before the mic starts.
         reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? false
         trimNonSpeech = defaults.object(forKey: Key.trimNonSpeech) as? Bool ?? true
+        defaultStyle = defaults.string(forKey: Key.defaultStyle).flatMap(TextStyle.init(rawValue:)) ?? .asIs
+        appStyles = (defaults.dictionary(forKey: Key.appStyles) as? [String: String] ?? [:]).compactMapValues(TextStyle.init(rawValue:))
+        styleOverride = defaults.string(forKey: Key.styleOverride).flatMap(TextStyle.init(rawValue:))
         showTranscriptAfterDictation = defaults.object(forKey: Key.showTranscriptAfterDictation) as? Bool ?? true
         if let stored = defaults.string(forKey: Key.modifierShortcut) {
             modifierShortcut = ModifierKey(rawValue: stored)

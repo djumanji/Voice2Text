@@ -33,12 +33,15 @@ final class HistoryStore {
     @discardableResult
     func add(text: String, durationSec: Double, source: DictationSource,
              targetAppName: String?, targetBundleId: String?, modelId: String,
-             date: Date = .now) -> DictationRecord {
-        let words = TextStats.wordCount(text)
+             date: Date = .now, originalText: String? = nil, style: String? = nil) -> DictationRecord {
+        // Speaking pace counts what was said, not the rewrite.
+        let words = TextStats.wordCount(originalText ?? text)
         let record = DictationRecord(
             date: date, text: text, words: words, durationSec: durationSec,
             wpm: TextStats.wpm(words: words, durationSec: durationSec),
             source: source, targetAppName: targetAppName, targetBundleId: targetBundleId, modelId: modelId)
+        record.originalText = originalText
+        record.style = style
         context.insert(record)
         save()
         return record

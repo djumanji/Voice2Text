@@ -25,6 +25,15 @@ struct MenuBarContent: View {
         }
 
         Divider()
+        Picker("Style", selection: Binding(
+            get: { state.preferences.styleOverride },
+            set: { state.preferences.styleOverride = $0 })) {
+            Text("Automatic (per app)").tag(TextStyle?.none)
+            Divider()
+            ForEach(TextStyle.allCases) { style in
+                Text(style.title).tag(TextStyle?.some(style))
+            }
+        }
         Text("Model: \(state.models.selectedModel?.name ?? "none")\(state.models.isSelectedInstalled ? "" : " (not installed)")")
         Text("Watch: \(NetworkInfo.bonjourHostName):\(String(state.server.port)) · code \(state.pairing.code)")
 
@@ -32,6 +41,7 @@ struct MenuBarContent: View {
         Button("Open Voice2Text…") { open(.history) }
             .keyboardShortcut("o")
         Button("Models…") { open(.models) }
+        Button("Styles…") { open(.styles) }
         Button("Settings…") { open(.settings) }
             .keyboardShortcut(",")
         Divider()

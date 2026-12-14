@@ -57,6 +57,9 @@ final class DictationController {
     }
 
     private(set) var status: Status = .idle
+    /// True while a transcript is being rewritten in a style (the overlay shows "Polishing…").
+    private(set) var isPolishing = false
+    let postProcessor = PostProcessor()
     private(set) var card: TranscriptCard?
     /// The latest words of the recording in progress (Mac mic or watch session), for the overlay.
     private(set) var partialText = ""
@@ -236,6 +239,7 @@ final class DictationController {
             return
         }
         guard status == .idle, generation == startGeneration else { return }
+        if preferences.anyStyleInUse { postProcessor.prewarm() }
         do {
             try recorder.start(reduceNoise: preferences.reduceNoise)
             activeSource = .mac
@@ -415,6 +419,7 @@ extension DictationController: APIBackend {
     // MARK: v2 sessions
 
     func createSession(target: String?) async throws(APIError) -> SessionCreatedResponse {
+        if preferences.anyStyleInUse { postProcessor.prewarm() }
         if sessions.expireIfNeeded() != nil { endWatchRecording() }
         let hasSession = sessions.session != nil && status == .recording && activeSource == .watch
         if !hasSession {
@@ -580,10 +585,29 @@ extension DictationController: APIBackend {
             }
         }
 
+        // Styles: rewrite for the destination app (falls back to what was said).
+        let said = text
+        var styleUsed: TextStyle?
+        let style = preferences.style(for: bundleId)
+        if style != .asIs {
+            partialText = text
+            isPolishing = true
+            let result = await postProcessor.rewrite(text, style: style)
+            isPolishing = false
+            switch result {
+            case .rewritten(let rewritten):
+                text = rewritten
+                styleUsed = style
+            case .original(let reason):
+                log.notice("Style \(style.rawValue) not applied: \(reason)")
+            }
+        }
+
         partialText = text
         let record = history.add(text: text, durationSec: d.durationSec, source: d.source,
                                  targetAppName: name, targetBundleId: bundleId, modelId: d.modelId,
-                                 date: d.recordedAt ?? .now)
+                                 date: d.recordedAt ?? .now,
+                                 originalText: styleUsed == nil ? nil : said, style: styleUsed?.rawValue)
 
         let outcome: PasteOutcome
         if d.mode == .history {

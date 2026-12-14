@@ -8,6 +8,7 @@ struct MainWindow: View {
         case history = "History"
         case dashboard = "Dashboard"
         case models = "Models"
+        case styles = "Styles"
         case settings = "Settings"
 
         var id: String { rawValue }
@@ -17,6 +18,7 @@ struct MainWindow: View {
             case .history: "clock.arrow.circlepath"
             case .dashboard: "chart.xyaxis.line"
             case .models: "cpu"
+            case .styles: "wand.and.stars"
             case .settings: "gearshape"
             }
         }
@@ -37,6 +39,7 @@ struct MainWindow: View {
             case .history: HistoryView()
             case .dashboard: DashboardView()
             case .models: ModelsView()
+            case .styles: StylesView()
             case .settings: SettingsView()
             }
         }
