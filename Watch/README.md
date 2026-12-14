@@ -49,15 +49,16 @@ Run `xcodegen generate` again after adding or removing files. The deployment tar
 ## Pair with the Mac
 
 1. Start Voice2Text on the Mac and open its Settings. It shows the host name (e.g. `Cemres-MacBook-Pro.local`), IP address, port and a 6-digit pairing code.
-2. On the watch, the first launch opens **Pair with Mac**. Type the host (the `.local` name or the IP; `:port` is optional and defaults to 47800). Tap **Code** to enter the 6 digits on the number pad.
+2. On the watch, the first launch opens **Pair with your Mac**. Type the address (the `.local` name or the IP; `:port` is optional and defaults to 47800). Tap **Code** to enter the 6 digits on the number pad.
 3. Tap **Test & save**. It shows the Mac's name, model and whether it's ready, then opens the dictation screen. If the Mac is off right now, use **Save anyway**.
 
 The watch and Mac must be on the same network. If the `.local` name doesn't resolve (this can happen when the watch reaches the network through the iPhone), use the Mac's IP instead. Giving the Mac a fixed IP in your router keeps it from changing.
 
 ## Use
 
-- **→ Slack** row: choose the Mac app that receives the text (refreshed from the Mac). **Frontmost app** pastes into whatever is in front on the Mac. Your last choice is remembered. With no choice yet, the Mac's last-used app is preselected.
-- **Red button:** tap to record (timer and level meter), tap to stop and send. Status: Sending… → Transcribing… → "Pasted into Slack ✓", or "Copied to clipboard" when the Mac couldn't paste. Scroll down with the Digital Crown for the transcript and WPM.
+- **App strip (top):** swipe left/right or turn the Digital Crown to choose the Mac app that receives the text ("Front app" = whatever is in front). Your choice is remembered.
+- **Dictate button:** tap to record. The screen shows a listening animation, the timer and "→ Slack". Tap anywhere to stop and send, X to cancel. No transcript is shown on the watch.
+- **After stop:** the rings contract into a spinner, then a check ("Sent to Slack", "... by voice", "Copied on Mac", "Saved, will send later") and the watch returns to the idle screen after ~2 s.
 - **Errors** (Mac unreachable, wrong code, no model, busy, timeout) show what to fix. **Retry** re-sends the same recording without re-recording. The audio is deleted after a successful send.
 - **Complication:** add "Dictate" (Voice2Text) to a watch face or the Smart Stack. Tapping it opens the app and starts recording right away (via `voice2text://record`; not yet tested on a real watch).
 
