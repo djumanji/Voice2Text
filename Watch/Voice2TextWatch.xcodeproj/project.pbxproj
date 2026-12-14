@@ -444,7 +444,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.widget";
 				PRODUCT_NAME = Voice2TextComplication;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -552,7 +552,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(V2T_BUNDLE_ID_PREFIX).voice2text.watch.widget";
 				PRODUCT_NAME = Voice2TextComplication;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;

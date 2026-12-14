@@ -57,7 +57,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Voice2TextComplication
-        PRODUCT_BUNDLE_IDENTIFIER: $(V2T_BUNDLE_ID_PREFIX).voice2text.watch.complication
+        PRODUCT_BUNDLE_IDENTIFIER: $(V2T_BUNDLE_ID_PREFIX).voice2text.watch.widget
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
