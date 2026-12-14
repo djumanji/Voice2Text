@@ -124,12 +124,14 @@ nonisolated enum VoiceRouter {
         for s in starts {
             start = s
             for entry in ordered {
-                guard var i = consume(chars, start, words: entry.words) else { continue }
-                i = skipSpace(chars, i)
+                guard let end = consume(chars, start, words: entry.words) else { continue }
+                var i = skipSpace(chars, end)
                 if i < chars.count, separators.contains(chars[i]) {
                     i += 1
                 } else if let after = consumeWord(chars, i, "colon") {
                     i = after
+                } else if i > end, startsLikeAMessage(chars, from: i) {
+                    // No comma (the model often drops it): "Slack running ten minutes late".
                 } else {
                     continue
                 }
@@ -140,6 +142,25 @@ nonisolated enum VoiceRouter {
             }
         }
         return nil
+    }
+
+    /// Words that make "<App> <word> …" an ordinary sentence about the app rather than an instruction:
+    /// "Slack is down again", "Notes from the meeting were good".
+    private static let sentenceWords: Set<String> = [
+        "is", "are", "was", "were", "be", "been", "has", "have", "had", "does", "do", "did", "doesn't", "don't",
+        "isn't", "wasn't", "aren't", "can", "can't", "could", "will", "won't", "would", "should", "might", "may",
+        "from", "of", "for", "and", "or", "but", "with", "keeps", "kept", "just", "says", "said", "app", "apps",
+        "s", "'s", "too", "also", "itself", "seems", "looks", "crashed", "crashes",
+    ]
+
+    /// After an app name with no punctuation: route only if what follows reads like the message
+    /// (at least two words, not starting with a word that continues a sentence about the app).
+    private static func startsLikeAMessage(_ c: [Character], from i: Int) -> Bool {
+        let rest = String(c[i...])
+        let words = rest.split(whereSeparator: { $0.isWhitespace })
+        guard words.count >= 2, let first = words.first else { return false }
+        let firstWord = fold(String(first)).trimmingCharacters(in: .punctuationCharacters)
+        return !sentenceWords.contains(firstWord) && !firstWord.hasPrefix("'")
     }
 
     static func capitalizingFirst(_ s: String) -> String {

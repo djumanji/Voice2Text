@@ -119,8 +119,11 @@ final class Preferences {
         var alias = alias
         if let known = VoiceRouter.defaultAliases.first(where: { $0.appName.caseInsensitiveCompare(alias.appName) == .orderedSame }) {
             alias.bundleId = known.bundleId
-        } else if let installed = InstalledApps.all.first(where: { $0.name.caseInsensitiveCompare(alias.appName) == .orderedSame }) {
+        } else if let installed = InstalledApps.all.first(where: { $0.name.caseInsensitiveCompare(alias.appName) == .orderedSame })
+                    ?? InstalledApps.all.first(where: { $0.name.localizedCaseInsensitiveContains(alias.appName) }) {
+            // Exact name, else a loose match: "Chrome" → Google Chrome, "Whatsapp" → WhatsApp.
             alias.bundleId = installed.bundleId
+            alias.appName = installed.name
         }
         return alias
     }

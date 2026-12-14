@@ -142,3 +142,23 @@ struct PickedAppAliasTests {
         #expect(VoiceRouter.defaultAliases.allSatisfy { $0.bundleId != nil })
     }
 }
+
+struct NoCommaRoutingTests {
+    let slack = VoiceRouter.App(bundleId: "com.tinyspeck.slackmacgap", name: "Slack", isRunning: true)
+    let notes = VoiceRouter.App(bundleId: "com.apple.Notes", name: "Notes", isRunning: true)
+    func route(_ t: String) -> VoiceRouter.Match? { VoiceRouter.route(t, apps: [slack, notes], aliases: []) }
+
+    @Test func appNameWithoutCommaRoutes() {
+        let m = route("Slack running ten minutes late.")
+        #expect(m?.app == slack)
+        #expect(m?.text == "Running ten minutes late.")
+        #expect(route("Notes buy milk and eggs")?.text == "Buy milk and eggs")
+    }
+
+    @Test func sentencesAboutTheAppDont() {
+        #expect(route("Slack is down again") == nil)
+        #expect(route("Notes from the meeting were good") == nil)
+        #expect(route("Slack keeps crashing on me") == nil)
+        #expect(route("Slack hi") == nil) // one word isn't enough without a comma
+    }
+}
