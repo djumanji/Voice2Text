@@ -51,7 +51,7 @@ final class MicRecorder {
 
     /// The tap block runs on the audio thread, so it must not be main-actor isolated.
     private nonisolated static func installTap(on input: AVAudioInputNode, format: AVAudioFormat, sink: SampleSink) {
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             sink.append(buffer)
         }
     }

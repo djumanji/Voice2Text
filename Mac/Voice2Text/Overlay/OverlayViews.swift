@@ -29,6 +29,13 @@ enum OverlayPhase: Equatable {
     }
 }
 
+/// Animation state shared by the overlay views: the notch opening/closing, and the lock badge.
+@Observable
+final class OverlayChrome {
+    var expanded = true
+    var locked = false
+}
+
 /// Rolling window of recent mic levels (0…1), newest last. Drives the waveform bars.
 @Observable
 final class LevelHistory {
@@ -42,10 +49,11 @@ final class LevelHistory {
     func push(rms: Float) {
         let db = 20 * log10(max(rms, 0.000_01))
         let normalized = CGFloat(min(max((db + 50) / 40, 0), 1))
-        // A little smoothing so bars don't flicker.
+        // Rise quickly, fall gently, so bars move smoothly instead of flickering.
         let previous = values.last ?? 0
+        let factor: CGFloat = normalized > previous ? 0.65 : 0.22
         values.removeFirst()
-        values.append(normalized > previous ? normalized : previous * 0.6 + normalized * 0.4)
+        values.append(previous + (normalized - previous) * factor)
     }
 
     func reset() {
@@ -94,6 +102,7 @@ struct WaveformBars: View {
 struct PanelOverlay: View {
     let history: LevelHistory
     let phase: OverlayPhase
+    var chrome = OverlayChrome()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -109,7 +118,10 @@ struct PanelOverlay: View {
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 if phase == .recording {
-                    Circle().fill(.red).frame(width: 7, height: 7)
+                    if chrome.locked {
+                        Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.secondary)
+                    }
+                    PulsingDot()
                 }
             }
             WaveformBars(history: history, phase: phase, barCount: 48, barWidth: 2.5, spacing: 2.2, minHeight: 2.5)
@@ -125,29 +137,68 @@ struct PanelOverlay: View {
     }
 }
 
-/// A black pill below the notch (or at the top centre on screens without one).
+/// A black island that grows out of the camera notch (or a notch-sized gap on other screens):
+/// a status dot on the left, live bars on the right. Springs open on show and folds back into the notch on hide.
 struct NotchOverlay: View {
     let history: LevelHistory
     let phase: OverlayPhase
-    /// Width of the camera notch; the pill extends past it on both sides.
+    /// Width of the camera notch; the island extends past it on both sides.
     let notchWidth: CGFloat
     let height: CGFloat
+    var chrome = OverlayChrome()
+
+    static let wing: CGFloat = 64
 
     var body: some View {
+        let width = chrome.expanded ? notchWidth + Self.wing * 2 : notchWidth
         HStack(spacing: 0) {
-            Image(systemName: phase == .recording ? "waveform" : "ellipsis")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(phase == .recording ? .red : .white)
-                .frame(width: 60)
-            Spacer(minLength: notchWidth)
-            WaveformBars(history: history, phase: phase, barCount: 12, barWidth: 2, spacing: 1.6, minHeight: 2, color: .white)
-                .frame(width: 60, height: height * 0.5)
+            leading.frame(width: Self.wing)
+            Spacer(minLength: 0)
+            WaveformBars(history: history, phase: phase, barCount: 9, barWidth: 2.5, spacing: 2, minHeight: 2.5, color: .white)
+                .frame(width: 38, height: height * 0.5)
+                .frame(width: Self.wing)
         }
-        .frame(width: notchWidth + 120, height: height)
+        .opacity(chrome.expanded ? 1 : 0)
+        .frame(width: width, height: height)
         .background(
-            UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10, style: .continuous)
+            UnevenRoundedRectangle(bottomLeadingRadius: height * 0.45, bottomTrailingRadius: height * 0.45, style: .continuous)
                 .fill(.black)
         )
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder
+    private var leading: some View {
+        switch phase {
+        case .recording:
+            HStack(spacing: 5) {
+                PulsingDot()
+                if chrome.locked {
+                    Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                }
+            }
+        case .transcribing(let fromWatch):
+            Image(systemName: fromWatch ? "applewatch" : "text.bubble")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.85))
+                .symbolEffect(.pulse)
+        }
+    }
+}
+
+/// A red recording dot that gently breathes.
+struct PulsingDot: View {
+    @State private var on = false
+
+    var body: some View {
+        Circle()
+            .fill(.red)
+            .frame(width: 8, height: 8)
+            .scaleEffect(on ? 1 : 0.7)
+            .opacity(on ? 1 : 0.6)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { on = true }
+            }
     }
 }
 
@@ -155,10 +206,16 @@ struct NotchOverlay: View {
 struct CapsuleOverlay: View {
     let history: LevelHistory
     let phase: OverlayPhase
+    var chrome = OverlayChrome()
 
     var body: some View {
-        WaveformBars(history: history, phase: phase, barCount: 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
-            .frame(width: 84, height: 22)
+        HStack(spacing: 8) {
+            if chrome.locked, phase == .recording {
+                Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))
+            }
+            WaveformBars(history: history, phase: phase, barCount: 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
+                .frame(width: 84, height: 22)
+        }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(Capsule().fill(.black))
@@ -222,7 +279,7 @@ struct TranscriptCardView: View {
         let reason = switch card.outcome {
         case .noTextField: "No text field selected"
         case .failed: "Couldn't paste"
-        case .pasted: "Pasted"
+        case .pasted: card.targetApp.map { "Pasted into \($0)" } ?? "Pasted"
         }
         return card.fromWatch ? "From watch · \(reason)" : reason
     }
@@ -230,8 +287,9 @@ struct TranscriptCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
-                Image(systemName: card.fromWatch ? "applewatch" : "waveform")
+                Image(systemName: card.outcome == .pasted ? "checkmark.circle.fill" : card.fromWatch ? "applewatch" : "waveform")
                     .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(card.outcome == .pasted ? Color.green : dark ? Color.white.opacity(0.8) : .secondary)
                 Text(title).font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Button(action: onClose) {
@@ -253,7 +311,7 @@ struct TranscriptCardView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
-                Text("Also on your clipboard")
+                Text(card.outcome == .pasted ? " " : "Also on your clipboard")
                     .font(.system(size: 11))
                     .foregroundStyle(dark ? Color.white.opacity(0.55) : .secondary)
                 Spacer()

@@ -21,7 +21,7 @@ struct MenuBarContent: View {
             Text("Hotkey: \(shortcut.description)")
         }
         if let key = state.preferences.modifierShortcut {
-            Text("Hold \(key.title) to talk, or tap to start/stop")
+            Text("Hold \(key.title) to talk, double-tap to lock")
         }
 
         Divider()

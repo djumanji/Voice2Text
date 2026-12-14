@@ -76,10 +76,10 @@ final class AppState {
     func start() {
         guard !Self.isRunningTests else { return }
         dictation.registerHotkey()
-        modifierMonitor.onTap = { [dictation] in dictation.toggle() }
-        modifierMonitor.onHoldStart = { [dictation] in dictation.pushToTalkDown() }
-        modifierMonitor.onHoldEnd = { [dictation] in dictation.pushToTalkUp() }
-        modifierMonitor.onHoldCancelled = { [dictation] in dictation.pushToTalkCancelled() }
+        modifierMonitor.onTap = { [dictation] in dictation.modifierTapped() }
+        modifierMonitor.onHoldStart = { [dictation] in dictation.modifierHoldStarted() }
+        modifierMonitor.onHoldEnd = { [dictation] in dictation.modifierHoldEnded() }
+        modifierMonitor.onHoldCancelled = { [dictation] in dictation.modifierHoldCancelled() }
         syncModifierShortcut()
         overlay.start()
         syncDockIcon()

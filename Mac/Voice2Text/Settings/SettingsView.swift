@@ -44,12 +44,15 @@ struct SettingsView: View {
                 LabeledContent("Dictation shortcut") {
                     ShortcutRecorder(name: .toggleDictation, modifierShortcut: $preferences.modifierShortcut)
                 }
-                Text("Click, then press a key combination (e.g. ⌥Space) or a single key like Option on its own. Hold it while you speak and let go to paste, or tap it once to start and again to stop. A single key needs the Accessibility permission.")
+                Text("Click, then press a key combination (e.g. ⌥Space) or a single key like Option on its own. Hold it while you speak and let go to paste. Double-tap it to lock recording on (hands-free), then tap once to stop. A single key needs the Accessibility permission.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Restore the previous clipboard after pasting", isOn: $preferences.restoreClipboard)
                 Text("Off: the transcript stays on the clipboard. Watch dictations always stay on the clipboard.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Play start/stop sounds", isOn: $preferences.playSounds)
+                Toggle("Show the transcript after each dictation", isOn: $preferences.showTranscriptAfterDictation)
+                Text("Appears in the recording display for a few seconds with a Copy button. When there's no text field to paste into, it always appears and stays longer.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Toggle("Show Voice2Text in the Dock", isOn: $preferences.showInDock)
             }
 

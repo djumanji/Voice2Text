@@ -8,6 +8,7 @@ final class RecordingOverlayController {
     private let dictation: DictationController
     private let preferences: Preferences
     private let history = LevelHistory()
+    private let chrome = OverlayChrome()
     private var panel: OverlayPanel?
     private var levelTimer: Timer?
     private var shownPhase: OverlayPhase?
@@ -28,6 +29,7 @@ final class RecordingOverlayController {
             _ = dictation.status
             _ = dictation.activeSource
             _ = dictation.card
+            _ = dictation.isLocked
             _ = preferences.overlayStyle
         } onChange: { [weak self] in
             Task { @MainActor in
@@ -76,6 +78,7 @@ final class RecordingOverlayController {
         case .transcribing: .transcribing(fromWatch: dictation.activeSource == .watch)
         }
         let style = preferences.overlayStyle
+        chrome.locked = dictation.isLocked
         if phase == nil, let card = dictation.card {
             showCard(card, style: style)
             return
@@ -99,16 +102,16 @@ final class RecordingOverlayController {
         case .notch:
             let notch = Self.notchWidth(of: screen)
             let height = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
-            content = AnyView(NotchOverlay(history: history, phase: phase, notchWidth: notch, height: height))
-            size = CGSize(width: notch + 120, height: height)
+            content = AnyView(NotchOverlay(history: history, phase: phase, notchWidth: notch, height: height, chrome: chrome))
+            size = CGSize(width: notch + NotchOverlay.wing * 2, height: height)
             origin = CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height)
         case .panel:
-            content = AnyView(PanelOverlay(history: history, phase: phase))
+            content = AnyView(PanelOverlay(history: history, phase: phase, chrome: chrome))
             size = CGSize(width: 332, height: 96)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         case .capsule, .none:
-            content = AnyView(CapsuleOverlay(history: history, phase: phase))
-            size = CGSize(width: 144, height: 74)
+            content = AnyView(CapsuleOverlay(history: history, phase: phase, chrome: chrome))
+            size = CGSize(width: 170, height: 74)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         }
 
@@ -119,10 +122,25 @@ final class RecordingOverlayController {
         panel.setContent(content, size: size)
         panel.setFrameOrigin(origin)
         panel.level = style == .notch ? .statusBar + 1 : .statusBar
-        if self.panel == nil || !panel.isVisible {
-            panel.alphaValue = 0
-            panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
+        let appearing = self.panel == nil || !panel.isVisible || isHiding
+        isHiding = false
+        if appearing {
+            if style == .notch {
+                // Grow out of the notch: start notch-sized, then spring open.
+                chrome.expanded = false
+                panel.alphaValue = 1
+                panel.orderFrontRegardless()
+                DispatchQueue.main.async { [chrome] in
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.72)) { chrome.expanded = true }
+                }
+            } else {
+                chrome.expanded = true
+                panel.alphaValue = 0
+                panel.orderFrontRegardless()
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
+            }
+        } else {
+            chrome.expanded = true
         }
         self.panel = panel
 
@@ -136,6 +154,9 @@ final class RecordingOverlayController {
     @ObservationIgnored private var cardHovered = false
     /// The card goes away on its own after this long (the countdown pauses while the mouse is over it).
     private static let cardLifetime: Duration = .seconds(15)
+    /// A card for a transcript that was pasted fine is just a confirmation: shorter.
+    private static let pastedCardLifetime: Duration = .seconds(4)
+    @ObservationIgnored private var cardIsConfirmation = false
 
     private func showCard(_ card: DictationController.TranscriptCard, style: OverlayStyle) {
         guard shownCard != card.id else { return }
@@ -144,6 +165,8 @@ final class RecordingOverlayController {
         shownStyle = nil
         shownCard = card.id
         cardHovered = false
+        cardIsConfirmation = card.outcome == .pasted
+        isHiding = false
 
         let screen = Self.activeScreen()
         let view = TranscriptCardView(
@@ -174,25 +197,43 @@ final class RecordingOverlayController {
     private func startCardTimer() {
         cardTimer?.cancel()
         cardTimer = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: Self.cardLifetime)
+            try? await Task.sleep(for: self?.cardIsConfirmation == true ? Self.pastedCardLifetime : Self.cardLifetime)
             guard let self, !Task.isCancelled, !self.cardHovered else { return }
             self.dictation.dismissCard()
         }
     }
 
+    /// True while the panel is fading / folding away (a new dictation can interrupt it).
+    @ObservationIgnored private var isHiding = false
+
     private func hide() {
         cardTimer?.cancel()
+        let wasNotchIsland = shownStyle == .notch && shownPhase != nil
         shownCard = nil
         stopLevelTimer()
         shownPhase = nil
         shownStyle = nil
         guard let panel, panel.isVisible else { return }
-        NSAnimationContext.runAnimationGroup({ $0.duration = 0.2; panel.animator().alphaValue = 0 }) { [weak self] in
+        isHiding = true
+        if wasNotchIsland {
+            // Fold back into the notch, then disappear.
+            withAnimation(.easeIn(duration: 0.22)) { chrome.expanded = false }
             Task { @MainActor in
-                // A new dictation may have started during the fade.
-                if self?.shownPhase == nil { panel.orderOut(nil) }
+                try? await Task.sleep(for: .milliseconds(260))
+                self.finishHiding()
+            }
+        } else {
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.2; panel.animator().alphaValue = 0 }) { [weak self] in
+                Task { @MainActor in self?.finishHiding() }
             }
         }
+    }
+
+    private func finishHiding() {
+        // A new dictation may have started meanwhile.
+        guard isHiding, shownPhase == nil, shownCard == nil else { return }
+        isHiding = false
+        panel?.orderOut(nil)
     }
 
     private func startLevelTimer() {

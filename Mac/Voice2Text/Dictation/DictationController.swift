@@ -35,6 +35,7 @@ final class DictationController {
         let text: String
         let fromWatch: Bool
         let outcome: PasteOutcome
+        var targetApp: String?
     }
 
     private(set) var status: Status = .idle
@@ -58,12 +59,7 @@ final class DictationController {
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let recorder = MicRecorder()
     @ObservationIgnored private var recordingStartedAt: Date?
-    @ObservationIgnored private var keyDownAt: Date?
-    @ObservationIgnored private var keyDownStartedRecording = false
     @ObservationIgnored private let log = Logger(subsystem: "com.cemreuludag.Voice2Text", category: "Dictation")
-
-    /// Holding the hotkey longer than this means push-to-talk: releasing it stops.
-    private static let holdThreshold: TimeInterval = 0.4
 
     init(models: ModelManager, history: HistoryStore, tracker: AppTracker, pairing: PairingStore, preferences: Preferences) {
         self.models = models
@@ -81,79 +77,139 @@ final class DictationController {
         KeyboardShortcuts.onKeyUp(for: .toggleDictation) { [weak self] in self?.hotkeyUp() }
     }
 
-    // MARK: - Push-to-talk (hold right ⌥)
+    // MARK: - Shortcut gestures
+    //
+    // Hold the shortcut: push-to-talk (release to paste).
+    // Double-tap it: recording locks on, hands-free. Tap once more to stop and paste.
+    // A single stray tap does nothing.
+
+    /// True while recording is locked on (double-tap or the menu), until the next tap.
+    private(set) var isLocked = false
+
+    /// A press shorter than this is a tap; longer is push-to-talk.
+    static let tapMaxDuration: TimeInterval = 0.3
+    /// Two taps closer together than this are a double-tap.
+    static let doubleTapWindow: TimeInterval = 0.4
 
     @ObservationIgnored private var pushToTalkActive = false
+    @ObservationIgnored private var lastTapAt: Date?
 
-    func pushToTalkDown() {
-        guard status == .idle else { return }
+    // Single modifier key (e.g. Option): the monitor reports taps and holds.
+
+    func modifierHoldStarted() {
+        guard status == .idle else { return } // while locked, the release below stops it
         pushToTalkActive = true
         Task { await startRecording() }
     }
 
-    func pushToTalkUp() {
-        guard pushToTalkActive else { return }
-        pushToTalkActive = false
-        Task { await stopRecordingAndPaste() }
+    func modifierHoldEnded() {
+        if pushToTalkActive {
+            pushToTalkActive = false
+            Task { await stopRecordingAndPaste() }
+        } else if status == .recording {
+            Task { await stopRecordingAndPaste() }
+        }
     }
 
-    /// The right ⌥ key was used to type a character (e.g. ⌥E), not to talk: throw the recording away.
-    func pushToTalkCancelled() {
+    /// The key was used in a combination (e.g. ⌥E to type é), not to talk: throw the recording away.
+    func modifierHoldCancelled() {
         guard pushToTalkActive else { return }
         pushToTalkActive = false
         cancelRecording()
     }
 
+    func modifierTapped() {
+        if status == .recording {
+            Task { await stopRecordingAndPaste() }
+            return
+        }
+        guard status == .idle else { return }
+        if let lastTapAt, Date().timeIntervalSince(lastTapAt) <= Self.doubleTapWindow {
+            self.lastTapAt = nil
+            Task { await startRecording(locked: true) }
+        } else {
+            lastTapAt = Date()
+        }
+    }
+
+    // Key combination (e.g. ⌥Space): recording starts on press, so push-to-talk catches the first word.
+
+    @ObservationIgnored private var comboPressedAt: Date?
+    @ObservationIgnored private var awaitingSecondTap = false
+    @ObservationIgnored private var secondTapTimeout: Task<Void, Never>?
+    @ObservationIgnored private var ignoreComboRelease = false
+
+    private func hotkeyDown() {
+        log.debug("Hotkey down (status: \(self.status.label))")
+        switch status {
+        case .transcribing:
+            ignoreComboRelease = true
+        case .recording where awaitingSecondTap:
+            // Second tap of a double-tap: keep recording, hands-free.
+            secondTapTimeout?.cancel()
+            awaitingSecondTap = false
+            isLocked = true
+            ignoreComboRelease = true
+        case .recording:
+            ignoreComboRelease = true
+            Task { await stopRecordingAndPaste() }
+        case .idle:
+            comboPressedAt = Date()
+            Task { await startRecording() }
+        }
+    }
+
+    private func hotkeyUp() {
+        defer { comboPressedAt = nil }
+        if ignoreComboRelease { ignoreComboRelease = false; return }
+        guard comboPressedAt != nil else { return }
+        if Date().timeIntervalSince(comboPressedAt!) >= Self.tapMaxDuration {
+            Task { await stopRecordingAndPaste() } // push-to-talk
+            return
+        }
+        // A quick tap: wait briefly for a second tap; otherwise it was a stray tap.
+        awaitingSecondTap = true
+        secondTapTimeout = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.doubleTapWindow))
+            guard let self, !Task.isCancelled, self.awaitingSecondTap else { return }
+            self.awaitingSecondTap = false
+            self.cancelRecording()
+        }
+    }
+
+    /// Bumped on cancel, so a recording that was still starting up (mic permission check) doesn't begin afterwards.
+    @ObservationIgnored private var startGeneration = 0
+
     func cancelRecording() {
+        isLocked = false
+        startGeneration += 1
         guard status == .recording else { return }
         _ = recorder.stop()
         status = .idle
     }
 
-    // MARK: - Mac (hotkey) dictation
-
-    private func hotkeyDown() {
-        log.debug("Hotkey down (status: \(self.status.label))")
-        keyDownAt = Date()
-        switch status {
-        case .idle:
-            keyDownStartedRecording = true
-            Task { await startRecording() }
-        case .recording:
-            keyDownStartedRecording = false
-            Task { await stopRecordingAndPaste() }
-        case .transcribing:
-            keyDownStartedRecording = false
-        }
-    }
-
-    private func hotkeyUp() {
-        defer { keyDownAt = nil }
-        guard keyDownStartedRecording, status == .recording, let keyDownAt,
-              Date().timeIntervalSince(keyDownAt) >= Self.holdThreshold else { return }
-        Task { await stopRecordingAndPaste() }
-    }
-
     func toggle() {
         switch status {
-        case .idle: Task { await startRecording() }
+        case .idle: Task { await startRecording(locked: true) } // from the menu: hands-free
         case .recording: Task { await stopRecordingAndPaste() }
         case .transcribing: break
         }
     }
 
-    func startRecording() async {
+    func startRecording(locked: Bool = false) async {
         guard status == .idle else { return }
+        let generation = startGeneration
         guard await MicRecorder.requestPermission() else {
             report(AudioError.microphoneDenied.localizedDescription)
             return
         }
-        guard status == .idle else { return }
+        guard status == .idle, generation == startGeneration else { return }
         do {
             try recorder.start()
             activeSource = .mac
             recordingStartedAt = Date()
             status = .recording
+            isLocked = locked
             card = nil
             lastMessage = nil
             playSound("Tink")
@@ -164,6 +220,9 @@ final class DictationController {
 
     func stopRecordingAndPaste() async {
         guard status == .recording else { return }
+        isLocked = false
+        awaitingSecondTap = false
+        secondTapTimeout?.cancel()
         let samples = recorder.stop()
         let duration = Double(samples.count) / AudioFormat.sampleRate
         status = .transcribing
@@ -186,7 +245,9 @@ final class DictationController {
             case .noTextField: lastMessage = "No text field selected — copied to the clipboard."
             case .failed: lastMessage = "Copied to clipboard (allow Accessibility to paste automatically)."
             }
-            if outcome != .pasted { card = TranscriptCard(text: text, fromWatch: false, outcome: outcome) }
+            if outcome != .pasted || preferences.showTranscriptAfterDictation {
+                card = TranscriptCard(text: text, fromWatch: false, outcome: outcome, targetApp: target?.localizedName)
+            }
         } catch {
             report("Transcription failed: \(error.localizedDescription)")
         }
@@ -289,9 +350,9 @@ extension DictationController: APIBackend {
         }
         let pasted = outcome.pasted
 
-        if !pasted {
-            lastMessage = "Watch dictation copied to the clipboard (couldn't paste)."
-            card = TranscriptCard(text: text, fromWatch: true, outcome: outcome)
+        if !pasted { lastMessage = "Watch dictation copied to the clipboard (couldn't paste)." }
+        if !pasted || preferences.showTranscriptAfterDictation {
+            card = TranscriptCard(text: text, fromWatch: true, outcome: outcome, targetApp: targetName)
         }
         return DictationResponse(
             id: record.id.uuidString, text: text, words: record.words,

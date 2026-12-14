@@ -17,6 +17,7 @@ final class Preferences {
         static let holdRightOptionToTalk = "holdRightOptionToTalk" // legacy (bool)
         static let modifierShortcut = "modifierShortcut"
         static let showInDock = "showInDock"
+        static let showTranscriptAfterDictation = "showTranscriptAfterDictation"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -34,6 +35,11 @@ final class Preferences {
     /// How the recording overlay looks (or `.none` to hide it).
     var overlayStyle: OverlayStyle {
         didSet { defaults.set(overlayStyle.rawValue, forKey: Key.overlayStyle) }
+    }
+
+    /// After each dictation, show the transcript in the recording display for a few seconds (with Copy).
+    var showTranscriptAfterDictation: Bool {
+        didSet { defaults.set(showTranscriptAfterDictation, forKey: Key.showTranscriptAfterDictation) }
     }
 
     /// Show the app in the Dock and ⌘-Tab (off: menu bar only).
@@ -58,6 +64,7 @@ final class Preferences {
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
+        showTranscriptAfterDictation = defaults.object(forKey: Key.showTranscriptAfterDictation) as? Bool ?? true
         if let stored = defaults.string(forKey: Key.modifierShortcut) {
             modifierShortcut = ModifierKey(rawValue: stored)
         } else {
