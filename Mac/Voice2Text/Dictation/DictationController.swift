@@ -12,9 +12,9 @@ final class DictationController {
 
         var symbol: String {
             switch self {
-            case .idle: "mic"
-            case .recording: "mic.fill"
-            case .transcribing: "ellipsis.circle"
+            case .idle: "waveform"
+            case .recording: "waveform.circle.fill"
+            case .transcribing: "text.bubble.fill"
             }
         }
 
@@ -290,12 +290,15 @@ final class DictationController {
         partialLoop?.cancel()
         partialLoop = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.sleep(for: .milliseconds(60))
                 guard let self, self.status == .recording, self.activeSource == .mac else { return }
                 let audioSec = self.recorder.capturedSeconds
                 guard self.scheduler.shouldStart(now: Date(), audioSec: audioSec) else { continue }
-                let window = self.recorder.snapshot(lastSeconds: audioSec > PartialScheduler.longAudioSec ? PartialScheduler.windowSec : nil)
-                self.runPartial(window) { [weak self] text in self?.partialText = text }
+                let windowed = audioSec > PartialScheduler.longAudioSec
+                let window = self.recorder.snapshot(lastSeconds: windowed ? PartialScheduler.windowSec : nil)
+                self.runPartial(window) { [weak self] text in
+                    self?.partialText = windowed ? PartialScheduler.cleanWindowText(text) : text
+                }
             }
         }
     }
@@ -443,9 +446,11 @@ extension DictationController: APIBackend {
         if result == .appended, !session.finishing {
             Self.levels(of: samples, into: &watchLevels)
             if scheduler.shouldStart(now: Date(), audioSec: session.audioSec) {
+                let windowed = session.audioSec > PartialScheduler.longAudioSec
                 let window = Array(PartialScheduler.window(session.samples))
-                runPartial(window) { [weak self] text in
+                runPartial(window) { [weak self] raw in
                     guard let self, self.sessions.session?.id == sessionId else { return }
+                    let text = windowed ? PartialScheduler.cleanWindowText(raw) : raw
                     self.sessions.setPartial(text, id: sessionId)
                     self.partialText = text
                 }

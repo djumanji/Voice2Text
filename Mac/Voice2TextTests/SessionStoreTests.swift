@@ -108,7 +108,7 @@ struct PartialSchedulerTests {
     @Test func throttlesAndSkipsWhileRunning() {
         var s = PartialScheduler()
         let t0 = Date(timeIntervalSince1970: 0)
-        let r11 = s.shouldStart(now: t0, audioSec: 0.3)
+        let r11 = s.shouldStart(now: t0, audioSec: 0.2)
         #expect(!r11) // too short
         let r12 = s.shouldStart(now: t0, audioSec: 1)
         #expect(r12) 
@@ -116,19 +116,24 @@ struct PartialSchedulerTests {
         let r13 = s.shouldStart(now: t0.addingTimeInterval(5), audioSec: 6)
         #expect(!r13) // still running
         s.didFinish()
-        let r14 = s.shouldStart(now: t0.addingTimeInterval(0.3), audioSec: 2)
-        #expect(!r14) // < 0.5 s since start
-        let r15 = s.shouldStart(now: t0.addingTimeInterval(0.55), audioSec: 2)
+        let r14 = s.shouldStart(now: t0.addingTimeInterval(0.1), audioSec: 2)
+        #expect(!r14) // < 0.2 s since start
+        let r15 = s.shouldStart(now: t0.addingTimeInterval(0.25), audioSec: 2)
         #expect(r15) 
     }
 
-    @Test func windowIsLast30SecondsOnlyOver60() {
-        let short = [Float](repeating: 0, count: 16_000 * 60)
+    @Test func windowIsLast12SecondsOnceLonger() {
+        let short = [Float](repeating: 0, count: 16_000 * 12)
         #expect(PartialScheduler.window(short).count == short.count)
-        let long = (0..<(16_000 * 61)).map { Float($0 % 7) }
+        let long = (0..<(16_000 * 20)).map { Float($0 % 7) }
         let w = PartialScheduler.window(long)
-        #expect(w.count == 16_000 * 30)
-        #expect(Array(w) == Array(long.suffix(16_000 * 30)))
+        #expect(w.count == 16_000 * 12)
+        #expect(Array(w) == Array(long.suffix(16_000 * 12)))
+    }
+
+    @Test func windowedTextDropsTheCutFirstWord() {
+        #expect(PartialScheduler.cleanWindowText("ning, I will send it") == "…I will send it")
+        #expect(PartialScheduler.cleanWindowText("hello") == "hello")
     }
 
     @Test func laterBatchGroupsWithinTenSeconds() {

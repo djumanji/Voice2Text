@@ -331,14 +331,15 @@ struct OverlayStylePreview: View {
 struct TranscriptCardView: View {
     let card: DictationController.TranscriptCard
     let style: OverlayStyle
-    /// Notch style: the card hangs from the top of the screen, so its content starts below the camera notch.
-    var topInset: CGFloat = 0
     var onClose: () -> Void
     var onHover: (Bool) -> Void
 
     @State private var copied = false
+    @State private var appeared = false
 
+    /// Capsule and Notch get dark glass; Panel gets the light material it uses while recording.
     private var dark: Bool { style == .capsule || style == .notch }
+    private static let radius: CGFloat = 24
 
     private var title: String {
         if card.sentLater { return "From watch · sent later" }
@@ -350,81 +351,116 @@ struct TranscriptCardView: View {
         return card.fromWatch ? "From watch · \(reason)" : reason
     }
 
+    private var badge: (symbol: String, color: Color) {
+        if card.sentLater { return ("applewatch", .purple) }
+        switch card.outcome {
+        case .pasted: return ("checkmark", .green)
+        case .noTextField: return ("text.cursor", .orange)
+        case .failed: return ("exclamationmark", .red)
+        }
+    }
+
+    private var primary: Color { dark ? .white : .primary }
+    private var secondary: Color { dark ? .white.opacity(0.6) : .secondary }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                Image(systemName: card.outcome == .pasted ? "checkmark.circle.fill" : card.fromWatch ? "applewatch" : "waveform")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(card.outcome == .pasted ? Color.green : dark ? Color.white.opacity(0.8) : .secondary)
-                Text(title).font(.system(size: 12, weight: .semibold))
-                Spacer()
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: badge.symbol)
+                    .font(.system(size: 10, weight: .heavy))
+                    .foregroundStyle(.white)
+                    .frame(width: 22, height: 22)
+                    .background(badge.color.gradient, in: Circle())
+                Text(title)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
                 Button(action: onClose) {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
-                        .frame(width: 18, height: 18)
-                        .background(.secondary.opacity(0.2), in: Circle())
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(secondary)
+                        .frame(width: 22, height: 22)
+                        .background(primary.opacity(0.1), in: Circle())
                 }
                 .buttonStyle(.plain)
                 .help("Dismiss")
             }
-            .foregroundStyle(dark ? Color.white.opacity(0.8) : .secondary)
 
             Text(card.text)
-                .font(.system(size: 14))
-                .foregroundStyle(dark ? .white : .primary)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(primary)
+                .lineSpacing(2)
                 .lineLimit(8)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if card.extraCount > 0 {
-                Text("+\(card.extraCount) more in History")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(dark ? Color.white.opacity(0.7) : .secondary)
-            }
-            HStack {
-                Text(card.outcome == .pasted ? " " : "Also on your clipboard")
-                    .font(.system(size: 11))
-                    .foregroundStyle(dark ? Color.white.opacity(0.55) : .secondary)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(TextStats.wordCount(card.text)) words")
+                    if card.extraCount > 0 {
+                        Text("+\(card.extraCount) more in History")
+                    } else if card.outcome != .pasted {
+                        Text("Also on your clipboard")
+                    }
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(secondary)
                 Spacer()
                 Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(card.text, forType: .string)
-                    copied = true
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { copied = true }
                     Task {
                         try? await Task.sleep(for: .seconds(0.8))
                         onClose()
                     }
                 } label: {
-                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
+                    Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc.fill")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .padding(.horizontal, 14).padding(.vertical, 7)
                         .foregroundStyle(.white)
-                        .background(copied ? Color.green : Color.accentColor, in: Capsule())
+                        .background((copied ? Color.green : Color.accentColor).gradient, in: Capsule())
+                        .shadow(color: (copied ? Color.green : Color.accentColor).opacity(0.4), radius: 6, y: 2)
+                        .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut("c", modifiers: .command)
             }
         }
-        .padding(14)
-        .padding(.top, topInset)
+        .padding(16)
         .frame(width: 380)
         .background { background }
+        .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                .strokeBorder(LinearGradient(colors: [.white.opacity(dark ? 0.22 : 0.5), .white.opacity(dark ? 0.04 : 0.1)],
+                                             startPoint: .top, endPoint: .bottom), lineWidth: 1)
+        }
+        .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         .onHover(perform: onHover)
-        .padding(style == .notch ? 0 : 16) // room for the shadow
+        // Notch: slides down from under the menu bar; others rise into place.
+        .offset(y: appeared ? 0 : (style == .notch ? -18 : 14))
+        .scaleEffect(appeared ? 1 : 0.96)
+        .opacity(appeared ? 1 : 0)
+        .onAppear {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { appeared = true }
+        }
+        .padding(22) // room for the shadow inside the window
     }
 
     @ViewBuilder
     private var background: some View {
-        switch style {
-        case .notch:
-            UnevenRoundedRectangle(bottomLeadingRadius: 18, bottomTrailingRadius: 18, style: .continuous).fill(.black)
-        case .capsule:
-            RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.black)
-                .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
-        case .panel, .none:
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.regularMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.white.opacity(0.25)))
-                .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+        if dark {
+            ZStack {
+                Rectangle().fill(.ultraThinMaterial)
+                LinearGradient(colors: [Color(white: 0.13).opacity(0.92), Color(white: 0.04).opacity(0.95)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .environment(\.colorScheme, .dark)
+        } else {
+            Rectangle().fill(.regularMaterial)
         }
     }
 }

@@ -187,7 +187,6 @@ final class RecordingOverlayController {
         let screen = Self.activeScreen()
         let view = TranscriptCardView(
             card: card, style: style,
-            topInset: style == .notch ? max(screen.safeAreaInsets.top, NSStatusBar.system.thickness) : 0,
             onClose: { [weak self] in self?.dictation.dismissCard() },
             onHover: { [weak self] hovering in
                 self?.cardHovered = hovering
@@ -197,8 +196,10 @@ final class RecordingOverlayController {
         panel.setInteractive(true)
         let size = panel.setFittingContent(AnyView(view))
         let frame = screen.frame
+        // Notch: a floating card just below the menu bar (the window's shadow margin gives the gap).
+        let menuBar = max(screen.safeAreaInsets.top, NSStatusBar.system.thickness)
         let origin = style == .notch
-            ? CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - size.height)
+            ? CGPoint(x: frame.midX - size.width / 2, y: frame.maxY - menuBar - size.height + 14)
             : CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         panel.setFrameOrigin(origin)
         panel.level = style == .notch ? .statusBar + 1 : .statusBar

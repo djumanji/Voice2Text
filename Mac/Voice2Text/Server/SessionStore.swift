@@ -103,13 +103,15 @@ nonisolated struct SessionStore {
     }
 }
 
-/// When to run partial transcription passes: ≥ 0.5 s apart, never two at once.
+/// When to run partial transcription passes: back to back (≥ 0.2 s apart), never two at once.
+/// Live text only needs the newest words, so passes look at the last 12 s at most and stay fast
+/// however long the dictation runs. The final pass always uses all the audio.
 nonisolated struct PartialScheduler {
-    static let minInterval: TimeInterval = 0.5
-    static let longAudioSec = 60.0
-    static let windowSec = 30.0
+    static let minInterval: TimeInterval = 0.2
+    static let longAudioSec = 12.0
+    static let windowSec = 12.0
     /// Shorter audio is mostly noise to the models.
-    static let minAudioSec = 0.4
+    static let minAudioSec = 0.3
 
     private var lastStart: Date?
     private(set) var running = false
@@ -121,9 +123,16 @@ nonisolated struct PartialScheduler {
     }
 
     mutating func didStart(now: Date) { lastStart = now; running = true }
+
+    /// Text from a windowed pass starts mid-sentence (maybe mid-word): drop the first word and mark it with "…".
+    static func cleanWindowText(_ text: String) -> String {
+        let words = text.split(separator: " ", omittingEmptySubsequences: true)
+        guard words.count > 1 else { return text }
+        return "…" + words.dropFirst().joined(separator: " ")
+    }
     mutating func didFinish() { running = false }
 
-    /// The audio a partial pass transcribes: everything, or the last 30 s once over 60 s.
+    /// The audio a partial pass transcribes: everything, or the last 12 s once longer than that.
     static func window(_ samples: [Float], sampleRate: Double = 16_000) -> ArraySlice<Float> {
         if Double(samples.count) / sampleRate > longAudioSec {
             return samples.suffix(Int(windowSec * sampleRate))
