@@ -1,3 +1,4 @@
+import OSLog
 import Foundation
 
 /// What the HTTP API needs from the rest of the app. Faked in tests.
@@ -35,6 +36,18 @@ final class APIRouter {
     }
 
     func handle(_ request: HTTPRequest) async -> HTTPResponse {
+        let started = Date()
+        let response = await route(request)
+        // One line per watch request (Console.app → subsystem com.cemreuludag.Voice2Text, category API).
+        let line = "\(request.method) \(request.path) → \(response.status) (\(request.body.count) B, \(String(format: "%.2f", Date().timeIntervalSince(started)))s)"
+        Self.log.notice("\(line, privacy: .public)")
+        RequestLog.append(line, error: response.status >= 400 ? String(data: response.body.prefix(200), encoding: .utf8) : nil)
+        return response
+    }
+
+    private static let log = Logger(subsystem: "com.cemreuludag.Voice2Text", category: "API")
+
+    private func route(_ request: HTTPRequest) async -> HTTPResponse {
         guard let backend else { return .error(APIError(status: 500, code: "bad_request", message: "Server is shutting down.")) }
 
         if request.path == "/v1/status" {
@@ -163,5 +176,25 @@ final class APIRouter {
 
     private func methodNotAllowed() -> HTTPResponse {
         .error(.badRequest("Method not allowed.", status: 405))
+    }
+}
+
+
+/// A short text log of watch requests: ~/Library/Logs/Voice2Text/requests.log (last ~500 lines).
+nonisolated enum RequestLog {
+    private static let url = URL.libraryDirectory.appending(path: "Logs/Voice2Text/requests.log")
+    private static let queue = DispatchQueue(label: "Voice2Text.RequestLog")
+
+    static func append(_ line: String, error: String?) {
+        let stamp = ISO8601DateFormatter().string(from: Date())
+        let text = "\(stamp) \(line)\(error.map { " " + $0 } ?? "")\n"
+        queue.async {
+            let fm = FileManager.default
+            try? fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            var lines = (try? String(contentsOf: url, encoding: .utf8))?.split(separator: "\n", omittingEmptySubsequences: true).map(String.init) ?? []
+            lines.append(String(text.dropLast()))
+            if lines.count > 500 { lines.removeFirst(lines.count - 500) }
+            try? (lines.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
+        }
     }
 }
