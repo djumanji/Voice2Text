@@ -606,7 +606,8 @@ extension DictationController: APIBackend {
         } else {
             var routed = false
             if preferences.voiceRouting,
-               let match = VoiceRouter.route(text, apps: routeCandidates(), aliases: preferences.voiceAliases),
+               let match = VoiceRouter.route(text, apps: routeCandidates(), aliases: preferences.voiceAliases,
+                                             installed: Self.installedApps),
                let running = await runningOrLaunch(match.app) {
                 text = match.text
                 app = running
@@ -699,6 +700,22 @@ extension DictationController: APIBackend {
     // MARK: Voice routing helpers
 
     /// Running regular apps, plus installed apps that aliases point to.
+    /// Apps in the Applications folders (for "paste into <app>" when it isn't running). Read once.
+    private static let installedApps: [VoiceRouter.App] = {
+        let fm = FileManager.default
+        let dirs = ["/Applications", "/System/Applications", "/System/Applications/Utilities",
+                    NSHomeDirectory() + "/Applications"]
+        var out: [VoiceRouter.App] = []
+        for dir in dirs {
+            for item in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where item.hasSuffix(".app") {
+                let url = URL(fileURLWithPath: dir).appendingPathComponent(item)
+                guard let id = Bundle(url: url)?.bundleIdentifier, id != Bundle.main.bundleIdentifier else { continue }
+                out.append(VoiceRouter.App(bundleId: id, name: String(item.dropLast(4)), isRunning: false))
+            }
+        }
+        return out
+    }()
+
     private func routeCandidates() -> [VoiceRouter.App] {
         var apps = tracker.runningApps().map { VoiceRouter.App(bundleId: $0.bundleId, name: $0.name, isRunning: true) }
         for alias in preferences.voiceAliases {

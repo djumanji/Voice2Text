@@ -33,6 +33,8 @@ struct SettingsView: View {
                                     .font(.callout.weight(preferences.overlayStyle == style ? .semibold : .regular))
                                     .foregroundStyle(preferences.overlayStyle == style ? .primary : .secondary)
                             }
+                            // The preview ignores clicks, so make the whole tile the click target.
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }

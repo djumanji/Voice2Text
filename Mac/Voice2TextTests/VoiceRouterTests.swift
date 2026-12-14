@@ -84,3 +84,45 @@ struct VoiceRouterTests {
         #expect(VoiceRouter.route("Visual, hi", apps: [a, b], aliases: [])?.app == a)
     }
 }
+
+struct VoiceCommandTests {
+    let slack = VoiceRouter.App(bundleId: "com.tinyspeck.slackmacgap", name: "Slack", isRunning: false)
+    let notes = VoiceRouter.App(bundleId: "com.apple.Notes", name: "Notes", isRunning: true)
+    let music = VoiceRouter.App(bundleId: "com.apple.Music", name: "Music", isRunning: false)
+
+    func route(_ text: String) -> VoiceRouter.Match? {
+        VoiceRouter.route(text, apps: [notes], aliases: [], installed: [slack, music])
+    }
+
+    @Test func trailingCommand() {
+        let m = route("Hey, this is a test if my app is working properly. Paste into Slack.")
+        #expect(m?.app == slack)
+        #expect(m?.text == "Hey, this is a test if my app is working properly.")
+    }
+
+    @Test func trailingCommandVariants() {
+        #expect(route("Running ten minutes late, send it to Slack")?.text == "Running ten minutes late")
+        #expect(route("Buy milk and eggs. Put this in Notes please.")?.app == notes)
+        #expect(route("Looks good to me. Post in Slack as a comment.")?.text == "Looks good to me.")
+    }
+
+    @Test func leadingCommand() {
+        let m = route("Paste into Slack: running ten minutes late")
+        #expect(m?.app == slack)
+        #expect(m?.text == "Running ten minutes late")
+        #expect(route("Send to Notes, buy milk")?.text == "Buy milk")
+    }
+
+    @Test func noVerbAtTheEndDoesNotRoute() {
+        #expect(route("I'll see you in Slack.") == nil)
+        #expect(route("We talked about it in Notes") == nil)
+    }
+
+    @Test func installedAppsNeedAVerb() {
+        // "Music, …" at the start must not launch Music (not running).
+        #expect(route("Music, it was great last night") == nil)
+        #expect(route("Paste into Music: hello")?.app == music)
+        // Running apps keep the short form.
+        #expect(route("Notes, buy milk")?.text == "Buy milk")
+    }
+}

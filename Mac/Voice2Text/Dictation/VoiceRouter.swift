@@ -48,8 +48,44 @@ nonisolated enum VoiceRouter {
         return out
     }
 
-    static func route(_ text: String, apps: [App], aliases: [Alias]) -> Match? {
-        // phrase → app. Direct names win over aliases for the same phrase.
+    /// Spoken commands: "Paste into Slack", "send it to Notes", "post in Slack as a comment" —
+    /// at the start (followed by the text) or at the end (after it). An explicit verb is required at the end,
+    /// so ordinary sentences like "see you in Slack" don't trigger it.
+    private static let verbs = "(?:please\\s+)?(?:paste|send|post|put|write|type|drop|add)(?:\\s+(?:this|it|that))?"
+    private static let suffix = "(?:\\s+as\\s+(?:a\\s+|an\\s+)?(?:comment|message|reply|note|dm|text|email))?(?:\\s+please)?"
+
+    static func commandRoute(_ text: String, table: [(words: [String], app: App)]) -> Match? {
+        let ns = text as NSString
+        let full = NSRange(location: 0, length: ns.length)
+        for entry in table {
+            let name = entry.words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "\\s+")
+            // Trailing: "<text>. Paste into Slack."
+            let tail = "^(.+?[.!?]?)[,;—–-]*\\s+\(verbs)\\s+(?:to|into|in|on)\\s+\(name)\(suffix)\\s*[.!?]*\\s*$"
+            // Leading: "Paste into Slack: <text>" / "Send to Notes, <text>"
+            let head = "^\\s*\(verbs)\\s+(?:to|into|in|on)\\s+\(name)\(suffix)\\s*(?:[,:.—–-]+|\\s+colon\\b)?\\s*(.+)$"
+            for (pattern, group) in [(tail, 1), (head, 1)] {
+                guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]),
+                      let m = regex.firstMatch(in: text, range: full) else { continue }
+                var rest = ns.substring(with: m.range(at: group)).trimmingCharacters(in: .whitespacesAndNewlines)
+                rest = rest.trimmingCharacters(in: CharacterSet(charactersIn: ",;—–-").union(.whitespaces))
+                guard !rest.isEmpty else { continue }
+                return Match(app: entry.app, text: capitalizingFirst(rest))
+            }
+        }
+        return nil
+    }
+
+    /// - Parameter installed: apps that aren't running. Only matched by explicit commands ("paste into Music"),
+    ///   so a sentence that merely starts with an app's name doesn't launch it.
+    static func route(_ text: String, apps: [App], aliases: [Alias], installed: [App] = []) -> Match? {
+        let all = apps + installed.filter { app in !apps.contains { $0.bundleId == app.bundleId } }
+        if let command = commandRoute(text, table: phraseTable(apps: all, aliases: aliases)) { return command }
+        let ordered = phraseTable(apps: apps, aliases: aliases)
+        return prefixRoute(text, ordered: ordered)
+    }
+
+    /// phrase → app, longest phrase first. Direct names win over aliases for the same phrase.
+    private static func phraseTable(apps: [App], aliases: [Alias]) -> [(words: [String], app: App)] {
         var table: [(words: [String], app: App)] = []
         func add(_ phrase: String, _ app: App) {
             let words = fold(phrase).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
@@ -68,7 +104,10 @@ nonisolated enum VoiceRouter {
             $0.element.words.count != $1.element.words.count
                 ? $0.element.words.count > $1.element.words.count : $0.offset < $1.offset
         }.map(\.element)
+        return ordered
+    }
 
+    private static func prefixRoute(_ text: String, ordered: [(words: [String], app: App)]) -> Match? {
         let chars = Array(text)
         var start = skipSpace(chars, 0)
         var starts = [start]
