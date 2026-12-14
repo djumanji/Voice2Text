@@ -70,6 +70,8 @@ final class RecordingOverlayController {
         }
     }
 
+    @ObservationIgnored private var appearTask: Task<Void, Never>?
+
     private func update() {
         previewTask?.cancel()
         previewTask = nil
@@ -87,6 +89,16 @@ final class RecordingOverlayController {
         }
         guard let phase, style != .none else { hide(); return }
         guard phase != shownPhase || style != shownStyle else { return }
+        if phase == .recording, shownPhase == nil, dictation.activeSource == .mac {
+            // Appear after a beat, so pressing Option to type é (cancelled at once) doesn't flash the overlay.
+            appearTask?.cancel()
+            appearTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(120))
+                guard let self, !Task.isCancelled, self.dictation.status == .recording, self.shownPhase == nil else { return }
+                self.show(.recording, style: self.preferences.overlayStyle)
+            }
+            return
+        }
         show(phase, style: style)
     }
 
@@ -110,11 +122,12 @@ final class RecordingOverlayController {
         case .panel:
             content = AnyView(PanelOverlay(history: history, phase: phase, chrome: chrome)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
-            size = CGSize(width: 332, height: 124)
+            size = CGSize(width: 332, height: 170)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         case .capsule, .none:
-            content = AnyView(CapsuleOverlay(history: history, phase: phase, chrome: chrome))
-            size = CGSize(width: 380, height: 74)
+            content = AnyView(CapsuleOverlay(history: history, phase: phase, chrome: chrome)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom))
+            size = CGSize(width: 420, height: 120)
             origin = CGPoint(x: frame.midX - size.width / 2, y: screen.visibleFrame.minY + 24)
         }
 
@@ -174,6 +187,7 @@ final class RecordingOverlayController {
         let screen = Self.activeScreen()
         let view = TranscriptCardView(
             card: card, style: style,
+            topInset: style == .notch ? max(screen.safeAreaInsets.top, NSStatusBar.system.thickness) : 0,
             onClose: { [weak self] in self?.dictation.dismissCard() },
             onHover: { [weak self] hovering in
                 self?.cardHovered = hovering

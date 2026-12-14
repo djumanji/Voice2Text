@@ -103,13 +103,13 @@ nonisolated struct SessionStore {
     }
 }
 
-/// When to run partial transcription passes: ≥ 0.8 s apart, never two at once.
+/// When to run partial transcription passes: ≥ 0.5 s apart, never two at once.
 nonisolated struct PartialScheduler {
-    static let minInterval: TimeInterval = 0.8
+    static let minInterval: TimeInterval = 0.5
     static let longAudioSec = 60.0
     static let windowSec = 30.0
     /// Shorter audio is mostly noise to the models.
-    static let minAudioSec = 0.6
+    static let minAudioSec = 0.4
 
     private var lastStart: Date?
     private(set) var running = false

@@ -116,9 +116,9 @@ struct PartialSchedulerTests {
         let r13 = s.shouldStart(now: t0.addingTimeInterval(5), audioSec: 6)
         #expect(!r13) // still running
         s.didFinish()
-        let r14 = s.shouldStart(now: t0.addingTimeInterval(0.5), audioSec: 2)
-        #expect(!r14) // < 0.8 s since start
-        let r15 = s.shouldStart(now: t0.addingTimeInterval(0.85), audioSec: 2)
+        let r14 = s.shouldStart(now: t0.addingTimeInterval(0.3), audioSec: 2)
+        #expect(!r14) // < 0.5 s since start
+        let r15 = s.shouldStart(now: t0.addingTimeInterval(0.55), audioSec: 2)
         #expect(r15) 
     }
 

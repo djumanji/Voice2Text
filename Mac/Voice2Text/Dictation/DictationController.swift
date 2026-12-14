@@ -122,44 +122,44 @@ final class DictationController {
     /// Two taps closer together than this are a double-tap.
     static let doubleTapWindow: TimeInterval = 0.4
 
-    @ObservationIgnored private var pushToTalkActive = false
-    @ObservationIgnored private var lastTapAt: Date?
+    // Single modifier key (e.g. Option): same gestures as a key combination, recording starts on press.
+    // Differences: a recording started by this press is thrown away if the key turns out to be part of a
+    // combination (⌥E to type é), and while recording, the stop happens on release (so typing ⌥E while
+    // locked doesn't stop it).
 
-    // Single modifier key (e.g. Option): the monitor reports taps and holds.
+    @ObservationIgnored private var stopOnModifierRelease = false
 
-    func modifierHoldStarted() {
-        guard status == .idle else { return } // while locked, the release below stops it
-        pushToTalkActive = true
-        Task { await startRecording() }
-    }
-
-    func modifierHoldEnded() {
-        if pushToTalkActive {
-            pushToTalkActive = false
-            Task { await stopRecordingAndPaste() }
-        } else if status == .recording {
-            Task { await stopRecordingAndPaste() }
+    func modifierPressed() {
+        if status == .recording, !awaitingSecondTap {
+            stopOnModifierRelease = true
+            return
         }
+        hotkeyDown()
     }
 
-    /// The key was used in a combination (e.g. ⌥E to type é), not to talk: throw the recording away.
-    func modifierHoldCancelled() {
-        guard pushToTalkActive else { return }
-        pushToTalkActive = false
-        cancelRecording()
-    }
-
-    func modifierTapped() {
-        if status == .recording {
+    func modifierReleased() {
+        if stopOnModifierRelease {
+            stopOnModifierRelease = false
             Task { await stopRecordingAndPaste() }
             return
         }
-        guard status == .idle else { return }
-        if let lastTapAt, Date().timeIntervalSince(lastTapAt) <= Self.doubleTapWindow {
-            self.lastTapAt = nil
-            Task { await startRecording(locked: true) }
+        hotkeyUp()
+    }
+
+    /// The key was used in a combination, not to talk.
+    func modifierChorded() {
+        if stopOnModifierRelease {
+            stopOnModifierRelease = false // typing while recording: keep recording
+            return
+        }
+        if comboPressedAt != nil {
+            // This press started a recording: throw it away.
+            comboPressedAt = nil
+            ignoreComboRelease = false
+            cancelRecording()
         } else {
-            lastTapAt = Date()
+            // Second tap of a double-tap turned into a combination: leave the lock as it was.
+            ignoreComboRelease = false
         }
     }
 
@@ -244,7 +244,13 @@ final class DictationController {
             isLocked = locked
             card = nil
             lastMessage = nil
-            playSound("Tink")
+            // Wait a moment before the start sound: a press that turns out to be ⌥E is cancelled silently.
+            let soundGeneration = startGeneration
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(120))
+                guard let self, self.status == .recording, soundGeneration == self.startGeneration else { return }
+                self.playSound("Tink")
+            }
             startMacPartials()
         } catch {
             report("Could not start recording: \(error.localizedDescription)")

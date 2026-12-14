@@ -43,19 +43,34 @@ final class OverlayChrome {
     var liveText = ""
 }
 
-/// One line of live text, newest words visible: "…ten minutes late".
+/// Up to three lines of live text, newest words always visible: "…and then we can review the quarter".
 struct LiveTextLine: View {
     let text: String
     var color: Color = .primary
     var size: CGFloat = 12
+    /// Width the text gets, to work out how much of the end fits in `lines` lines.
+    var width: CGFloat = 270
+    var lines = 3
 
     var body: some View {
-        Text(text)
+        Text(Self.tail(of: text, fitting: width, lines: lines, fontSize: size))
             .font(.system(size: size))
             .foregroundStyle(color)
-            .lineLimit(1)
-            .truncationMode(.head)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .lineLimit(lines)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: width, alignment: .leading)
+            .animation(nil, value: text)
+    }
+
+    /// The end of `text` that fits in about `lines` lines, cut at a word boundary, with a leading "…".
+    static func tail(of text: String, fitting width: CGFloat, lines: Int, fontSize: CGFloat) -> String {
+        let charsPerLine = max(10, Int(width / (fontSize * 0.5)))
+        let budget = Int(Double(charsPerLine * lines) * 0.85)
+        guard text.count > budget else { return text }
+        var tail = String(text.suffix(budget))
+        if let space = tail.firstIndex(of: " ") { tail = String(tail[tail.index(after: space)...]) }
+        return "…" + tail
     }
 }
 
@@ -150,7 +165,7 @@ struct PanelOverlay: View {
             WaveformBars(history: history, phase: phase, barCount: 48, barWidth: 2.5, spacing: 2.2, minHeight: 2.5)
                 .frame(height: 22)
             if phase == .recording || phase.isTranscribing, !chrome.liveText.isEmpty {
-                LiveTextLine(text: chrome.liveText, color: .primary.opacity(0.85))
+                LiveTextLine(text: chrome.liveText, color: .primary.opacity(0.85), size: 12, width: 272)
             }
         }
         .animation(.easeOut(duration: 0.15), value: chrome.liveText.isEmpty)
@@ -175,13 +190,13 @@ struct NotchOverlay: View {
     var chrome = OverlayChrome()
 
     static let wing: CGFloat = 64
-    /// Height of the second row that shows live text.
-    static let textRow: CGFloat = 24
+    /// Room below the notch for up to three lines of live text.
+    static let textRow: CGFloat = 58
 
     var body: some View {
         let width = chrome.expanded ? notchWidth + Self.wing * 2 : notchWidth
         let hasText = chrome.expanded && !chrome.liveText.isEmpty
-        let total = height + (hasText ? Self.textRow : 0)
+        let textWidth = width - 28
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 leading.frame(width: Self.wing)
@@ -192,13 +207,14 @@ struct NotchOverlay: View {
             }
             .frame(height: height)
             if hasText {
-                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.85), size: 11)
+                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.85), size: 11, width: textWidth)
                     .padding(.horizontal, 14)
-                    .frame(height: Self.textRow)
+                    .padding(.top, 2)
+                    .padding(.bottom, 10)
             }
         }
         .opacity(chrome.expanded ? 1 : 0)
-        .frame(width: width, height: total, alignment: .top)
+        .frame(width: width, alignment: .top)
         .background(
             UnevenRoundedRectangle(bottomLeadingRadius: height * 0.45, bottomTrailingRadius: height * 0.45, style: .continuous)
                 .fill(.black)
@@ -249,22 +265,24 @@ struct CapsuleOverlay: View {
     var chrome = OverlayChrome()
 
     var body: some View {
-        HStack(spacing: 8) {
+        let hasText = !chrome.liveText.isEmpty
+        // A pill while it's just bars; a rounded card once there are lines of text.
+        let shape = RoundedRectangle(cornerRadius: hasText ? 18 : 25, style: .continuous)
+        HStack(alignment: .center, spacing: 10) {
             if chrome.locked, phase == .recording {
                 Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))
             }
-            WaveformBars(history: history, phase: phase, barCount: 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
-                .frame(width: 84, height: 22)
-            if !chrome.liveText.isEmpty {
-                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.9), size: 12)
-                    .frame(width: 200)
+            WaveformBars(history: history, phase: phase, barCount: hasText ? 8 : 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
+                .frame(width: hasText ? 48 : 84, height: 22)
+            if hasText {
+                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.9), size: 12, width: 270)
             }
         }
-            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: chrome.liveText.isEmpty)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: hasText)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(Capsule().fill(.black))
-            .overlay(Capsule().strokeBorder(phase == .recording ? Color.red.opacity(0.7) : .white.opacity(0.2), lineWidth: 1.5))
+            .background(shape.fill(.black))
+            .overlay(shape.strokeBorder(phase == .recording ? Color.red.opacity(0.7) : .white.opacity(0.2), lineWidth: 1.5))
             .shadow(color: .black.opacity(0.3), radius: 10, y: 3)
             .padding(16)
     }
@@ -313,6 +331,8 @@ struct OverlayStylePreview: View {
 struct TranscriptCardView: View {
     let card: DictationController.TranscriptCard
     let style: OverlayStyle
+    /// Notch style: the card hangs from the top of the screen, so its content starts below the camera notch.
+    var topInset: CGFloat = 0
     var onClose: () -> Void
     var onHover: (Bool) -> Void
 
@@ -386,6 +406,7 @@ struct TranscriptCardView: View {
             }
         }
         .padding(14)
+        .padding(.top, topInset)
         .frame(width: 380)
         .background { background }
         .onHover(perform: onHover)

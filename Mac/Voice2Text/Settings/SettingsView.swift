@@ -51,7 +51,7 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Play start/stop sounds", isOn: $preferences.playSounds)
                 Toggle("Reduce background noise (Mac mic)", isOn: $preferences.reduceNoise)
-                Text("Apple's voice processing, as in FaceTime. You can also choose Voice Isolation in Control Center → Mic Mode while recording. Other audio is turned down slightly while you dictate.")
+                Text("Apple's voice processing, as in FaceTime. Adds about 1 second before recording starts, and turns other audio down slightly while you dictate. \"Skip non-speech audio\" below already handles most noise.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Skip non-speech audio", isOn: $preferences.trimNonSpeech)
                 Text("Cuts noise and long pauses out of recordings (Mac and watch) before transcribing, so the model doesn't invent words from noise.")

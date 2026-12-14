@@ -55,19 +55,31 @@ final class MicRecorder {
     /// /tmp/voice2text-miccheck.txt. Only runs if microphone access is already granted; audio isn't kept.
     static func selfCheck(reduceNoise: Bool) async {
         let out = URL(fileURLWithPath: "/tmp/voice2text-miccheck.txt")
-        func write(_ line: String) { try? (line + "\n").write(to: out, atomically: true, encoding: .utf8) }
-        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else { write("mic not authorized"); return }
-        let recorder = MicRecorder()
-        do {
-            try recorder.start(reduceNoise: reduceNoise)
-            let channels = recorder.engine.inputNode.outputFormat(forBus: 0).channelCount
-            try? await Task.sleep(for: .seconds(1.5))
-            let samples = recorder.stop()
-            let rms = samples.isEmpty ? 0 : (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
-            write("ok voiceProcessing=\(reduceNoise) channels=\(channels) samples=\(samples.count) rms=\(rms)")
-        } catch {
-            write("error \(error.localizedDescription)")
+        var lines: [String] = []
+        guard AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
+            try? "mic not authorized\n".write(to: out, atomically: true, encoding: .utf8); return
         }
+        // Times start-up: how long start() takes, and how long until the first audio arrives.
+        for processing in [false, true, true] {
+            let recorder = MicRecorder()
+            let t0 = Date()
+            do {
+                try recorder.start(reduceNoise: processing)
+                let started = Date().timeIntervalSince(t0)
+                while recorder.capturedSeconds == 0, Date().timeIntervalSince(t0) < 5 {
+                    try? await Task.sleep(for: .milliseconds(5))
+                }
+                let firstAudio = Date().timeIntervalSince(t0)
+                let channels = recorder.engine.inputNode.outputFormat(forBus: 0).channelCount
+                try? await Task.sleep(for: .seconds(0.5))
+                _ = recorder.stop()
+                lines.append(String(format: "voiceProcessing=%@ start()=%.0fms firstAudio=%.0fms channels=%d",
+                                    processing ? "on" : "off", started * 1000, firstAudio * 1000, channels))
+            } catch {
+                lines.append("error \(error.localizedDescription)")
+            }
+        }
+        try? (lines.joined(separator: "\n") + "\n").write(to: out, atomically: true, encoding: .utf8)
     }
 
     /// A copy of the audio so far (last `lastSeconds` only, if given), for live partial transcripts.

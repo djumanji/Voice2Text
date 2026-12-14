@@ -90,7 +90,8 @@ final class Preferences {
         voiceAliases = defaults.data(forKey: Key.voiceAliases)
             .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
-        reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? true
+        // Off by default: voice processing adds ~1.2 s before the mic starts.
+        reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? false
         trimNonSpeech = defaults.object(forKey: Key.trimNonSpeech) as? Bool ?? true
         showTranscriptAfterDictation = defaults.object(forKey: Key.showTranscriptAfterDictation) as? Bool ?? true
         if let stored = defaults.string(forKey: Key.modifierShortcut) {

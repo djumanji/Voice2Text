@@ -52,41 +52,37 @@ enum ModifierKey: String, CaseIterable, Identifiable {
     }
 }
 
-/// Watches one modifier key: hold it to talk, or tap it to start / stop.
+/// Watches one modifier key and reports raw press / release, plus "chord" when the key is used
+/// together with another key (⌥E, ⌥⌘V…) so the caller can throw away a recording it started on press.
 ///
 /// Modifier-only keys can't be registered as normal hotkeys, so this uses NSEvent monitors
 /// (global ones need the Accessibility permission, which pasting needs anyway).
-/// Using the key as part of a combination (⌥E, ⌥⌘V…) never triggers dictation.
+/// Recording starts on press, with no hold delay, so dictation feels instant.
 final class ModifierShortcutMonitor {
-    /// Held this long without another key → push-to-talk starts. Released sooner → a tap.
-    static let holdDelay: TimeInterval = 0.25
     /// Set while Settings is recording a new shortcut, so pressing the key doesn't start dictation.
     nonisolated(unsafe) static var isPaused = false
 
     var key: ModifierKey? {
         didSet { reset() }
     }
-    var onTap: () -> Void = {}
-    var onHoldStart: () -> Void = {}
-    var onHoldEnd: () -> Void = {}
-    /// The key was combined with another key after push-to-talk had started: discard the recording.
-    var onHoldCancelled: () -> Void = {}
+    var onPress: () -> Void = {}
+    var onRelease: () -> Void = {}
+    /// The key was combined with another key while held. `onRelease` is not sent for this press.
+    var onChord: () -> Void = {}
 
     private var monitors: [Any] = []
     private var isDown = false
-    private var holding = false
     private var chorded = false
-    private var holdTimer: Timer?
 
     func start() {
         guard monitors.isEmpty else { return }
         let flags: (NSEvent) -> Void = { [weak self] event in self?.handleFlags(event) }
-        let keyDown: (NSEvent) -> Void = { [weak self] _ in self?.handleOtherInput() }
+        let other: (NSEvent) -> Void = { [weak self] _ in self?.handleOtherInput() }
         if let m = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, handler: flags) { monitors.append(m) }
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: keyDown) { monitors.append(m) }
+        if let m = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: other) { monitors.append(m) }
         // Global monitors don't see events sent to our own windows.
         if let m = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { flags($0); return $0 }) { monitors.append(m) }
-        if let m = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: { keyDown($0); return $0 }) { monitors.append(m) }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: { other($0); return $0 }) { monitors.append(m) }
     }
 
     func stop() {
@@ -96,10 +92,7 @@ final class ModifierShortcutMonitor {
     }
 
     private func reset() {
-        holdTimer?.invalidate()
-        holdTimer = nil
         isDown = false
-        holding = false
         chorded = false
     }
 
@@ -107,47 +100,25 @@ final class ModifierShortcutMonitor {
         guard let key, !Self.isPaused else { return }
         if event.keyCode == key.keyCode {
             let down = key.isDown(in: event.modifierFlags)
-            if down, !isDown { pressed(otherModifiers: otherModifiers(event.modifierFlags, besides: key)) }
-            else if !down, isDown { released() }
+            if down, !isDown {
+                isDown = true
+                chorded = otherModifiers(event.modifierFlags, besides: key)
+                if !chorded { onPress() }
+            } else if !down, isDown {
+                isDown = false
+                if !chorded { onRelease() }
+                chorded = false
+            }
         } else if isDown {
             // Another modifier joined in (e.g. ⌥ + ⌘): it's a shortcut, not dictation.
             handleOtherInput()
         }
     }
 
-    private func pressed(otherModifiers: Bool) {
-        isDown = true
-        chorded = otherModifiers
-        guard !chorded else { return }
-        holdTimer = Timer.scheduledTimer(withTimeInterval: Self.holdDelay, repeats: false) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.isDown, !self.chorded else { return }
-                self.holding = true
-                self.onHoldStart()
-            }
-        }
-    }
-
-    private func released() {
-        holdTimer?.invalidate()
-        holdTimer = nil
-        let wasHolding = holding, wasChorded = chorded
-        isDown = false
-        holding = false
-        chorded = false
-        if wasHolding { onHoldEnd() }
-        else if !wasChorded { onTap() }
-    }
-
     private func handleOtherInput() {
         guard isDown, !chorded else { return }
         chorded = true
-        holdTimer?.invalidate()
-        holdTimer = nil
-        if holding {
-            holding = false
-            onHoldCancelled()
-        }
+        onChord()
     }
 
     private func otherModifiers(_ flags: NSEvent.ModifierFlags, besides key: ModifierKey) -> Bool {

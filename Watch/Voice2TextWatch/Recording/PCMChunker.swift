@@ -5,7 +5,8 @@ enum PCMFormat {
     static let sampleRate = 16_000
     static let bytesPerSecond = sampleRate * 2
     /// ~1 s per chunk (≈32 KB).
-    static let chunkBytes = bytesPerSecond
+    /// Half-second chunks: the Mac can show the first words sooner.
+    static let chunkBytes = bytesPerSecond / 2
 }
 
 /// Splits a PCM byte stream into fixed-size chunks; `flush()` returns the remainder.

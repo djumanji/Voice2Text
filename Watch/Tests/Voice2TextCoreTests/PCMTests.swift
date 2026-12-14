@@ -12,10 +12,10 @@ final class PCMTests: XCTestCase {
         XCTAssertNil(c.flush())
     }
 
-    func testDefaultChunkIsOneSecond() {
-        XCTAssertEqual(PCMFormat.chunkBytes, 32_000)
+    func testDefaultChunkIsHalfASecond() {
+        XCTAssertEqual(PCMFormat.chunkBytes, 16_000)
         var c = PCMChunker()
-        XCTAssertEqual(c.feed(Data(count: 64_000)).count, 2)
+        XCTAssertEqual(c.feed(Data(count: 64_000)).count, 4)
     }
 
     func testInt16LittleEndianBytes() {
