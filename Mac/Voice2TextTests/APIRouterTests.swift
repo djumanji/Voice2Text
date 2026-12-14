@@ -24,6 +24,16 @@ final class FakeBackend: APIBackend {
         return try dictateResult.get()
     }
 
+    var hookToken = "hooktoken1234567890"
+    var receivedHooks: [Data] = []
+    let replyStore = ReplyStore()
+
+    func receiveHook(_ body: Data) { receivedHooks.append(body) }
+
+    func waitForReplies(since: String?, wait: TimeInterval) async -> [ReplyItem] {
+        await replyStore.wait(since: since, wait: wait)
+    }
+
     var sessionCalls: [String] = []
     var sessionError: APIError?
 
@@ -85,7 +95,7 @@ struct APIRouterTests {
         let body = try json(response)
         #expect(body["name"] as? String == "Cemre's MacBook Pro")
         #expect(body["apiVersion"] as? Int == 2)
-        #expect(body["features"] as? [String] == ["streaming", "voiceRouting", "deliver"])
+        #expect(body["features"] as? [String] == ["streaming", "voiceRouting", "deliver", "replies"])
         #expect(body["model"] as? String == "Parakeet TDT 0.6B v3")
         #expect(body["ready"] as? Bool == true)
     }

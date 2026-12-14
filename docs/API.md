@@ -19,14 +19,14 @@ This file is the **only** coupling between `Mac/` and `Watch/`. Change it only o
 ## Errors
 
 Any non-2xx response has the JSON body `{"error": "<machine_code>", "message": "<human readable>"}`.
-Error codes and statuses: `unauthorized` 401, `bad_request` 400 (404/405/413 for unknown route, wrong method, too large), `unknown_session` 404, `busy` 409, `no_model` 503, `transcription_failed` 500 (`"No speech detected."` when there's no speech), `paste_failed`.
+Error codes and statuses: `unauthorized` 401, `bad_request` 400 (404/405/413 for unknown route, wrong method, too large), `forbidden` 403 (hook endpoint, non-loopback), `unknown_session` 404, `busy` 409, `no_model` 503, `transcription_failed` 500 (`"No speech detected."` when there's no speech), `paste_failed`.
 
 ## Endpoints
 
 ### `GET /v1/status`  (no auth)
 ```json
 { "name": "Cemre's MacBook Pro", "apiVersion": 2, "model": "Parakeet TDT 0.6B v3", "ready": true,
-  "features": ["streaming", "voiceRouting", "deliver"] }
+  "features": ["streaming", "voiceRouting", "deliver", "replies"] }
 ```
 `ready` is false while no model is installed or loaded. `apiVersion` is 2 for Macs that implement the v2 section below; `features` is absent on v1 Macs. Clients must ignore unknown fields.
 
@@ -92,6 +92,24 @@ Body (JSON): `{ "target": "<bundleId or null>", "deliver": "paste" | "history" }
 Cancels and discards the audio. → `204`.
 
 Unknown or expired session → `404 {"error":"unknown_session"}`.
+
+## Claude Code replies (`replies` feature)
+
+The Mac captures Claude Code's finished replies (via a `Stop` hook) and the watch fetches them. See `docs/READBACK_SPEC.md`.
+
+### `GET /v1/replies?since=<replyId|empty>&wait=<seconds, max 25>`
+Watch pairing token required. Long-poll: returns as soon as there is a reply newer than `since`, or after `wait` seconds with an empty list (`wait` defaults to 0). Other requests are not blocked while it waits.
+- `since` is the `id` of the newest reply the client has. **Empty or missing means "only replies that arrive from now on".** An unknown `since` (e.g. evicted) returns every stored reply.
+- The Mac keeps the last 20 replies, in memory only.
+```json
+{ "replies": [ { "id": "7C1F…", "createdAt": "2026-05-01T10:20:30Z", "title": "Claude · Voice2Text",
+                 "text": "Done. I fixed the test and [code] …", "speech": "Done. I fixed the test and …" } ] }
+```
+- `text`: Markdown stripped, code blocks shown as `[code]`, at most 2,000 characters (ends with "…"). `speech`: the same without `[code]` markers and bullet glyphs, at most 1,000 characters. `title`: "Claude" plus the project folder name.
+- Which replies are queued depends on the Mac setting "Send Claude Code replies to the watch" (Off / After a watch dictation, within 10 minutes, into a terminal or editor / Always).
+
+### `POST /v1/hooks/claude-code`  (not for the watch)
+Called by Claude Code's `Stop` hook on the Mac itself. Only accepted from loopback (`127.0.0.1` / `::1`; otherwise `403 forbidden`) and with the header `X-Voice2Text-Hook: <hook token>` (a random token, separate from the pairing code; wrong or missing → `401`). The body is Claude Code's hook JSON (`session_id`, `transcript_path`, `cwd`, `last_assistant_message`, …). Returns `202 {}` at once and processes in the background. A `transcript_path` is read only if it is a `.jsonl` file under `~/.claude/projects/`.
 
 ## Audio the watch sends
 

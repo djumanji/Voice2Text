@@ -84,6 +84,8 @@ final class DictationController {
     @ObservationIgnored private let tracker: AppTracker
     @ObservationIgnored private let pairing: PairingStore
     @ObservationIgnored private let preferences: Preferences
+    /// Claude Code replies for the watch (docs/READBACK_SPEC.md).
+    let replies: ReplyCenter
     @ObservationIgnored private let recorder = MicRecorder()
     @ObservationIgnored private var recordingStartedAt: Date?
     @ObservationIgnored var sessions = SessionStore()
@@ -102,6 +104,7 @@ final class DictationController {
         self.tracker = tracker
         self.pairing = pairing
         self.preferences = preferences
+        replies = ReplyCenter(preferences: preferences)
     }
 
     /// Loudness of the Mac mic right now (0 when not recording).
@@ -418,6 +421,14 @@ extension DictationController: APIBackend {
         StatusResponse(name: NetworkInfo.computerName, model: models.selectedModel?.name, ready: models.isSelectedInstalled)
     }
 
+    var hookToken: String { replies.hookToken }
+
+    func receiveHook(_ body: Data) { replies.receiveHook(body) }
+
+    func waitForReplies(since: String?, wait: TimeInterval) async -> [ReplyItem] {
+        await replies.store.wait(since: since, wait: wait)
+    }
+
     func appList() -> AppsResponse {
         AppsResponse(apps: tracker.runningApps(), lastUsedBundleId: preferences.lastUsedBundleId)
     }
@@ -634,6 +645,8 @@ extension DictationController: APIBackend {
             if fromWatch, let bundleId, bundleId != Bundle.main.bundleIdentifier {
                 preferences.lastUsedBundleId = bundleId
             }
+            // Starts the 10-minute window in which Claude Code replies go to the watch.
+            if fromWatch { replies.noteWatchDictation(bundleId: bundleId) }
         }
 
         // Styles: rewrite for the destination app (falls back to what was said).

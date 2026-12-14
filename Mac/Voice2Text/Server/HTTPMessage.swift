@@ -7,6 +7,8 @@ nonisolated struct HTTPRequest: Sendable, Equatable {
     var query: [String: String]
     var headers: [String: String]
     var body: Data
+    /// The peer's IP address as the server saw it (nil in unit tests that don't set it).
+    var remoteAddress: String? = nil
 
     func header(_ name: String) -> String? {
         headers[name.lowercased()]
@@ -49,9 +51,11 @@ nonisolated struct HTTPResponse: Sendable {
         switch status {
         case 200: "OK"
         case 201: "Created"
+        case 202: "Accepted"
         case 204: "No Content"
         case 400: "Bad Request"
         case 401: "Unauthorized"
+        case 403: "Forbidden"
         case 404: "Not Found"
         case 405: "Method Not Allowed"
         case 409: "Conflict"

@@ -28,6 +28,7 @@ final class Preferences {
         static let styleOverride = "styleOverride"
         static let voiceRouting = "voiceRouting"
         static let voiceAliases = "voiceAliases"
+        static let replyForwardMode = "replyForwardMode"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -98,6 +99,11 @@ final class Preferences {
         didSet { defaults.set(try? JSONEncoder().encode(voiceAliases), forKey: Key.voiceAliases) }
     }
 
+    /// Which Claude Code replies go to the watch (Settings → Claude Code).
+    var replyForwardMode: ReplyForwardMode {
+        didSet { defaults.set(replyForwardMode.rawValue, forKey: Key.replyForwardMode) }
+    }
+
     /// Show the app in the Dock and ⌘-Tab (off: menu bar only).
     var showInDock: Bool {
         didSet { defaults.set(showInDock, forKey: Key.showInDock) }
@@ -138,6 +144,7 @@ final class Preferences {
         voiceAliases = (defaults.data(forKey: Key.voiceAliases)
             .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases)
             .map(Self.withPickedApp)
+        replyForwardMode = defaults.string(forKey: Key.replyForwardMode).flatMap(ReplyForwardMode.init(rawValue:)) ?? .afterWatchDictation
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         // Off by default: voice processing adds ~1.2 s before the mic starts.
         reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? false

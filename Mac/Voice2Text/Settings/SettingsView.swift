@@ -130,6 +130,8 @@ struct SettingsView: View {
                 }
             }
 
+            ClaudeCodeSection()
+
             Section {
                 LabeledContent("Status", value: serverStatus)
                 LabeledContent("Host name") { Copyable(NetworkInfo.bonjourHostName) }

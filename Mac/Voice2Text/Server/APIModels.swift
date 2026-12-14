@@ -7,7 +7,7 @@ nonisolated struct StatusResponse: Codable, Sendable, Equatable {
     var apiVersion: Int = 2
     var model: String?
     var ready: Bool
-    var features: [String] = ["streaming", "voiceRouting", "deliver"]
+    var features: [String] = ["streaming", "voiceRouting", "deliver", "replies"]
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -91,3 +91,6 @@ nonisolated struct DictationUpload: Sendable {
     var deliver: DeliverMode = .paste
     var recordedAt: Date?
 }
+
+/// `{}`
+nonisolated struct EmptyBody: Codable, Sendable, Equatable {}
