@@ -15,6 +15,10 @@ final class DictationRecord {
     var targetAppName: String?
     var targetBundleId: String?
     var modelId: String
+    /// What was said, when `text` is a rewritten version (Styles). Nil when not rewritten.
+    var originalText: String?
+    /// The style `text` was rewritten in (TextStyle raw value), or nil.
+    var style: String?
 
     init(id: UUID = UUID(), date: Date = .now, text: String, words: Int, durationSec: Double, wpm: Double,
          source: DictationSource, targetAppName: String?, targetBundleId: String?, modelId: String) {
