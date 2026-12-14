@@ -20,8 +20,8 @@ struct MenuBarContent: View {
         if let shortcut = KeyboardShortcuts.getShortcut(for: .toggleDictation) {
             Text("Hotkey: \(shortcut.description)")
         }
-        if state.preferences.holdRightOptionToTalk {
-            Text("Or hold right ⌥ to talk")
+        if let key = state.preferences.modifierShortcut {
+            Text("Hold \(key.title) to talk, or tap to start/stop")
         }
 
         Divider()

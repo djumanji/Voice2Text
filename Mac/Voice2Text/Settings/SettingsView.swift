@@ -41,13 +41,10 @@ struct SettingsView: View {
             }
 
             Section("Dictation") {
-                LabeledContent("Dictation hotkey") {
-                    ShortcutRecorder(name: .toggleDictation)
+                LabeledContent("Dictation shortcut") {
+                    ShortcutRecorder(name: .toggleDictation, modifierShortcut: $preferences.modifierShortcut)
                 }
-                Text("Press to start, press again to stop. Or hold it down and release to stop.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Toggle("Hold right ⌥ (Option) to talk", isOn: $preferences.holdRightOptionToTalk)
-                Text("Hold the right Option key while you speak; let go to paste. Needs the Accessibility permission.")
+                Text("Click, then press a key combination (e.g. ⌥Space) or a single key like Option on its own. Hold it while you speak and let go to paste, or tap it once to start and again to stop. A single key needs the Accessibility permission.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Restore the previous clipboard after pasting", isOn: $preferences.restoreClipboard)
                 Text("Off: the transcript stays on the clipboard. Watch dictations always stay on the clipboard.")

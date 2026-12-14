@@ -14,7 +14,8 @@ final class Preferences {
         static let lastUsedBundleId = "lastUsedBundleId"
         static let playSounds = "playSounds"
         static let overlayStyle = "overlayStyle"
-        static let holdRightOptionToTalk = "holdRightOptionToTalk"
+        static let holdRightOptionToTalk = "holdRightOptionToTalk" // legacy (bool)
+        static let modifierShortcut = "modifierShortcut"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -34,9 +35,9 @@ final class Preferences {
         didSet { defaults.set(overlayStyle.rawValue, forKey: Key.overlayStyle) }
     }
 
-    /// Hold the right ⌥ key to talk; release to stop and paste.
-    var holdRightOptionToTalk: Bool {
-        didSet { defaults.set(holdRightOptionToTalk, forKey: Key.holdRightOptionToTalk) }
+    /// A single modifier key used as the dictation shortcut (hold to talk, tap to start/stop), or nil.
+    var modifierShortcut: ModifierKey? {
+        didSet { defaults.set(modifierShortcut?.rawValue ?? "none", forKey: Key.modifierShortcut) }
     }
 
     /// Target of the last watch dictation, returned by /v1/apps.
@@ -50,6 +51,12 @@ final class Preferences {
         playSounds = defaults.object(forKey: Key.playSounds) as? Bool ?? true
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
-        holdRightOptionToTalk = defaults.object(forKey: Key.holdRightOptionToTalk) as? Bool ?? true
+        if let stored = defaults.string(forKey: Key.modifierShortcut) {
+            modifierShortcut = ModifierKey(rawValue: stored)
+        } else {
+            // Default (and migration from the old on/off "hold right ⌥" setting): right ⌥.
+            let legacyOn = defaults.object(forKey: Key.holdRightOptionToTalk) as? Bool ?? true
+            modifierShortcut = legacyOn ? .rightOption : nil
+        }
     }
 }

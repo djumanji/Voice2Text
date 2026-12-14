@@ -17,7 +17,7 @@ final class AppState {
     var section: MainWindow.Section = .history
     @ObservationIgnored private let router: APIRouter
     @ObservationIgnored private let overlay: RecordingOverlayController
-    @ObservationIgnored private let rightOption = RightOptionMonitor()
+    @ObservationIgnored private let modifierMonitor = ModifierShortcutMonitor()
 
     /// Unit tests host inside the app; don't grab the port or the hotkey there.
     static var isRunningTests: Bool {
@@ -39,12 +39,14 @@ final class AppState {
         UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[name]
     }
 
-    /// Turns hold-right-⌥ on or off to match Settings (re-checked whenever the setting changes).
-    private func syncRightOptionMonitor() {
+    /// Points the modifier-key monitor at the key chosen in Settings (re-run whenever it changes).
+    private func syncModifierShortcut() {
         withObservationTracking {
-            if preferences.holdRightOptionToTalk { rightOption.start() } else { rightOption.stop() }
+            let key = preferences.modifierShortcut
+            modifierMonitor.key = key
+            if key != nil { modifierMonitor.start() } else { modifierMonitor.stop() }
         } onChange: { [weak self] in
-            Task { @MainActor in self?.syncRightOptionMonitor() }
+            Task { @MainActor in self?.syncModifierShortcut() }
         }
     }
 
@@ -56,10 +58,11 @@ final class AppState {
     func start() {
         guard !Self.isRunningTests else { return }
         dictation.registerHotkey()
-        rightOption.onPress = { [dictation] in dictation.pushToTalkDown() }
-        rightOption.onRelease = { [dictation] in dictation.pushToTalkUp() }
-        rightOption.onChord = { [dictation] in dictation.pushToTalkCancelled() }
-        syncRightOptionMonitor()
+        modifierMonitor.onTap = { [dictation] in dictation.toggle() }
+        modifierMonitor.onHoldStart = { [dictation] in dictation.pushToTalkDown() }
+        modifierMonitor.onHoldEnd = { [dictation] in dictation.pushToTalkUp() }
+        modifierMonitor.onHoldCancelled = { [dictation] in dictation.pushToTalkCancelled() }
+        syncModifierShortcut()
         overlay.start()
         if let demo = (Self.launchArgument("overlayDemo") as? String).flatMap(OverlayStyle.init(rawValue:)) {
             overlay.preview(demo, seconds: 6)
