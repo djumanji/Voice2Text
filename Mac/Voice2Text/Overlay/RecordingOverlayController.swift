@@ -30,6 +30,8 @@ final class RecordingOverlayController {
             _ = dictation.activeSource
             _ = dictation.card
             _ = dictation.isLocked
+            _ = dictation.isPolishing
+            _ = preferences.styleOverride
             _ = dictation.partialText
             _ = preferences.overlayStyle
         } onChange: { [weak self] in
@@ -73,6 +75,24 @@ final class RecordingOverlayController {
 
     @ObservationIgnored private var appearTask: Task<Void, Never>?
 
+    /// The style chip: which style this dictation gets, and the quick switch.
+    private func syncStyle() {
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let target = front == Bundle.main.bundleIdentifier ? nil : front
+        chrome.style = preferences.style(for: target)
+        chrome.styleIsAuto = preferences.styleOverride == nil
+        chrome.polishing = dictation.isPolishing
+        chrome.onCycleStyle = { [weak self] in self?.cycleStyle() }
+    }
+
+    /// Automatic → As is → Clean → Concise → Bullets → Formal → Friendly → Automatic.
+    private func cycleStyle() {
+        let order: [TextStyle?] = [nil] + TextStyle.allCases.map { Optional($0) }
+        let index = order.firstIndex(of: preferences.styleOverride) ?? 0
+        preferences.styleOverride = order[(index + 1) % order.count]
+        syncStyle()
+    }
+
     private func update() {
         previewTask?.cancel()
         previewTask = nil
@@ -83,6 +103,7 @@ final class RecordingOverlayController {
         }
         let style = preferences.overlayStyle
         chrome.locked = dictation.isLocked
+        syncStyle()
         chrome.liveText = phase == nil ? "" : dictation.partialText
         if phase == nil, let card = dictation.card {
             showCard(card, style: style)
@@ -140,7 +161,8 @@ final class RecordingOverlayController {
         shownCard = nil
         cardTimer?.cancel()
         let panel = self.panel ?? OverlayPanel()
-        panel.setInteractive(false)
+        // Clickable while showing, so the style chip works (the panel never activates the app).
+        panel.setInteractive(true)
         panel.setContent(content, size: size)
         panel.setFrameOrigin(origin)
         panel.level = style == .notch ? .statusBar + 1 : .statusBar

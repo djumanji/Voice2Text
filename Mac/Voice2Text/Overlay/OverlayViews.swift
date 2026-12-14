@@ -42,6 +42,46 @@ final class OverlayChrome {
     var locked = false
     /// The newest words of the recording in progress (empty: no text row).
     var liveText = ""
+    /// The style this dictation will be rewritten in, and whether it comes from Automatic (per app).
+    var style: TextStyle = .asIs
+    var styleIsAuto = true
+    /// True while the transcript is being rewritten ("Polishing · Formal").
+    var polishing = false
+    /// Quick switch: tapping the style chip cycles Automatic → As is → Clean → …
+    var onCycleStyle: () -> Void = {}
+}
+
+/// The style chip in the overlay: "Auto · Formal" while recording (click to switch), "Polishing · Formal" after.
+struct StyleChip: View {
+    let chrome: OverlayChrome
+    var dark = true
+
+    var body: some View {
+        let text = chrome.polishing
+            ? "Polishing · \(chrome.style.title)"
+            : (chrome.styleIsAuto ? "Auto · \(chrome.style.title)" : chrome.style.title)
+        Button(action: chrome.onCycleStyle) {
+            HStack(spacing: 4) {
+                Image(systemName: chrome.polishing ? "sparkles" : chrome.style.symbol)
+                    .font(.system(size: 9, weight: .bold))
+                    .symbolEffect(.pulse, isActive: chrome.polishing)
+                Text(text)
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .lineLimit(1)
+                if !chrome.polishing {
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: 7, weight: .bold)).opacity(0.6)
+                }
+            }
+            .foregroundStyle(dark ? Color.white.opacity(0.85) : Color.primary.opacity(0.8))
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background((dark ? Color.white : Color.black).opacity(0.1), in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(chrome.polishing)
+        .help("Style for this dictation — click to switch")
+        .animation(.easeOut(duration: 0.15), value: text)
+    }
 }
 
 /// Up to three lines of live text, newest words always visible: "…and then we can review the quarter".
@@ -216,9 +256,9 @@ struct PanelOverlay: View {
                     .foregroundStyle(.white)
                     .frame(width: 18, height: 18)
                     .background(RoundedRectangle(cornerRadius: 5).fill(.black))
-                Text("Voice2Text").font(.system(size: 12, weight: .semibold))
+                StyleChip(chrome: chrome, dark: false)
                 Spacer()
-                Text(phase.title)
+                Text(chrome.polishing ? "Polishing" : phase.title)
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                 if phase == .recording {
@@ -257,7 +297,7 @@ struct NotchOverlay: View {
 
     static let wing: CGFloat = 64
     /// Room below the notch for up to three lines of live text.
-    static let textRow: CGFloat = 58
+    static let textRow: CGFloat = 82
 
     var body: some View {
         let width = chrome.expanded ? notchWidth + Self.wing * 2 : notchWidth
@@ -272,11 +312,16 @@ struct NotchOverlay: View {
                     .frame(width: Self.wing)
             }
             .frame(height: height)
-            if hasText {
-                LiveTextLine(text: chrome.liveText, color: .white.opacity(0.85), size: 11, width: textWidth)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 2)
-                    .padding(.bottom, 10)
+            if hasText || (chrome.expanded && chrome.polishing) {
+                VStack(alignment: .leading, spacing: 5) {
+                    StyleChip(chrome: chrome)
+                    if hasText {
+                        LiveTextLine(text: chrome.liveText, color: .white.opacity(0.85), size: 11, width: textWidth)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.top, 2)
+                .padding(.bottom, 10)
             }
         }
         .opacity(chrome.expanded ? 1 : 0)
@@ -338,6 +383,7 @@ struct CapsuleOverlay: View {
             if chrome.locked, phase == .recording {
                 Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))
             }
+            StyleChip(chrome: chrome)
             WaveformBars(history: history, phase: phase, barCount: hasText ? 8 : 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
                 .frame(width: hasText ? 48 : 84, height: 22)
             if hasText {
@@ -377,11 +423,12 @@ struct TerrainOverlay: View {
                         .foregroundStyle(Self.mint)
                         .symbolEffect(.pulse)
                 }
-                Text(phase.title.uppercased())
+                Text((chrome.polishing ? "Polishing" : phase.title).uppercased())
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .tracking(1.2)
                     .foregroundStyle(Self.mint.opacity(0.75))
                 Spacer()
+                StyleChip(chrome: chrome)
                 if chrome.locked, phase == .recording {
                     Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Self.mint.opacity(0.85))
                 }
