@@ -147,7 +147,8 @@ final class Preferences {
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
         voiceRouting = defaults.object(forKey: Key.voiceRouting) as? Bool ?? true
-        returnApps = defaults.stringArray(forKey: Key.returnApps) ?? ["com.mitchellh.ghostty"]
+        // Empty by default: the watch has an Enter button after each dictation instead.
+        returnApps = defaults.stringArray(forKey: Key.returnApps) ?? []
         voiceAliases = (defaults.data(forKey: Key.voiceAliases)
             .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases)
             .map(Self.withPickedApp)

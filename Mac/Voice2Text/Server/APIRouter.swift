@@ -17,6 +17,9 @@ protocol APIBackend: AnyObject {
     /// Takes the hook JSON and returns at once; the work happens asynchronously.
     func receiveHook(_ body: Data)
     func waitForReplies(since: String?, wait: TimeInterval) async -> [ReplyItem]
+
+    /// Presses Return in `target` (or the app the last dictation went to). False if there's nowhere to press it.
+    func pressReturn(target: String?) async -> Bool
 }
 
 nonisolated enum APIAuth {
@@ -93,6 +96,13 @@ final class APIRouter {
         case "/v1/apps":
             guard request.method == "GET" else { return methodNotAllowed() }
             return .json(200, backend.appList())
+
+        case "/v1/keys/return":
+            // The watch's "Enter" button after a dictation: send the message / submit the prompt.
+            guard request.method == "POST" else { return methodNotAllowed() }
+            let target = request.query["target"].flatMap { $0.isEmpty ? nil : $0 }
+            let pressed = await backend.pressReturn(target: target)
+            return .json(200, ["pressed": pressed])
 
         case "/v1/apps/icon":
             // The app's icon as a small PNG, for the watch's app strip.

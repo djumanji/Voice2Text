@@ -167,6 +167,17 @@ struct MacEndpoint: Equatable, Sendable {
         ], timeout: Self.dictationTimeout)
     }
 
+    /// `POST /v1/keys/return?target=…`: press Return in the app the text went to.
+    func pressReturnRequest(target: String?) -> URLRequest {
+        var components = URLComponents(url: baseURL.appendingPathComponent("v1/keys/return"), resolvingAgainstBaseURL: false)!
+        if let target { components.queryItems = [URLQueryItem(name: "target", value: target)] }
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = Self.infoTimeout
+        request.setValue(token, forHTTPHeaderField: Self.tokenHeader)
+        return request
+    }
+
     /// `DELETE /v2/sessions/<id>`
     func cancelSessionRequest(sessionId: String) -> URLRequest {
         jsonRequest(path: "v2/sessions/\(sessionId)", method: "DELETE", body: nil, timeout: Self.infoTimeout)

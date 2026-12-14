@@ -9,6 +9,8 @@ struct MainView: View {
     @State private var showSettings = false
     @State private var showQueue = false
     @State private var stripIndex = 0
+    private enum EnterState { case idle, pressing, done, failed }
+    @State private var enterState = EnterState.idle
 
     private var items: [TargetChoice] {
         AppStrip.items(apps: targets.apps, saved: store.target)
@@ -55,8 +57,10 @@ struct MainView: View {
             case .sending, .transcribing:
                 OutcomeView(stage: .working, title: nil, caption: "→ \(destination)") { EmptyView() }
             case .done(let result):
-                OutcomeView(stage: result.pasted ? .success : .saved, title: result.sentLine, caption: result.wpmLine) { EmptyView() }
-                    .onTapGesture { dictation.acknowledge() }
+                OutcomeView(stage: result.pasted ? .success : .saved, title: result.sentLine, caption: result.wpmLine) {
+                    if result.pasted { enterButton }
+                }
+                .onTapGesture { dictation.acknowledge() }
             case .saved:
                 OutcomeView(stage: .saved, title: "Saved, will send later", caption: "→ \(destination)") { EmptyView() }
                     .onTapGesture { dictation.acknowledge() }
@@ -171,8 +175,34 @@ struct MainView: View {
     }
 
     /// Success / saved screens go back to idle by themselves.
+    /// "Enter ↵": presses Return in the Mac app the text was pasted into (send / submit), then back to idle.
+    private var enterButton: some View {
+        Button {
+            Task {
+                enterState = .pressing
+                enterState = await dictation.pressEnter() ? .done : .failed
+                try? await Task.sleep(for: .milliseconds(600))
+                enterState = .idle
+                dictation.acknowledge()
+            }
+        } label: {
+            Label(enterState == .done ? "Sent" : enterState == .failed ? "Couldn't" : "Enter",
+                  systemImage: enterState == .done ? "checkmark" : enterState == .failed ? "xmark" : "return")
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .frame(maxWidth: 120)
+        }
+        .tint(enterState == .failed ? .orange : .blue)
+        .disabled(enterState == .pressing)
+        .accessibilityHint("Presses Return in the Mac app to send it")
+    }
+
     private func autoReturn() async {
         switch dictation.phase {
+        case .done(let result) where result.pasted:
+            // Longer, so there's time to tap Enter.
+            try? await Task.sleep(for: .seconds(6))
+            guard !Task.isCancelled, enterState == .idle else { return }
+            dictation.acknowledge()
         case .done, .saved:
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled else { return }

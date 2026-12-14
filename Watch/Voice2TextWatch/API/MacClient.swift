@@ -69,6 +69,13 @@ final class MacClient: Sendable, StreamingTransport {
         try await perform(endpoint.finishSessionRequest(sessionId: sessionId, target: target, deliver: deliver))
     }
 
+    /// Presses Return on the Mac (in `target`, or the app the last dictation went to). True if it was pressed.
+    func pressReturn(target: String?) async -> Bool {
+        struct Pressed: Decodable { let pressed: Bool }
+        guard let result: Pressed = try? await perform(endpoint.pressReturnRequest(target: target)) else { return false }
+        return result.pressed
+    }
+
     /// The app's icon as PNG data, or nil (older Macs, unknown app).
     func appIcon(bundleId: String) async -> Data? {
         guard let (data, response) = try? await session.data(for: endpoint.appIconRequest(bundleId: bundleId)),

@@ -5,6 +5,8 @@ import Testing
 @MainActor
 final class FakeBackend: APIBackend {
     var pairingCode = "123456"
+    var returnTargets: [String?] = []
+    func pressReturn(target: String?) async -> Bool { returnTargets.append(target); return true }
     var lastUsed: String? = "com.tinyspeck.slackmacgap"
     var dictateResult: Result<DictationResponse, APIError> = .failure(.busy)
     var receivedUpload: DictationUpload?
@@ -263,5 +265,19 @@ struct APIRouterTests {
         let body = try json(response)
         #expect(body["error"] as? String == "bad_request")
         #expect(body["message"] as? String == "Missing chunk 2")
+    }
+}
+
+struct PressReturnRouteTests {
+    @Test func pressReturnNeedsAuthAndPassesTarget() async throws {
+        let backend = FakeBackend()
+        let router = APIRouter(backend: backend)
+        var req = HTTPRequest(method: "POST", path: "/v1/keys/return", query: ["target": "com.mitchellh.ghostty"], headers: [:], body: Data())
+        #expect(await router.handle(req).status == 401)
+        req.headers[APIAuth.headerName.lowercased()] = backend.pairingCode
+        let res = await router.handle(req)
+        #expect(res.status == 200)
+        #expect(String(data: res.body, encoding: .utf8)?.contains("\"pressed\":true") == true)
+        #expect(backend.returnTargets == ["com.mitchellh.ghostty"])
     }
 }

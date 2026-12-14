@@ -61,6 +61,17 @@ final class DictationController {
     }
     /// True while a transcript is being rewritten in a style (the overlay shows "Polishing…").
     private(set) var isPolishing = false
+    /// The app the last dictation was pasted into (for the watch's Enter button).
+    @ObservationIgnored private var lastPasteTarget: String?
+
+    func pressReturn(target: String?) async -> Bool {
+        guard Accessibility.isTrusted, let id = target ?? lastPasteTarget,
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated })
+        else { return false }
+        guard await Paster.activate(app) else { return false }
+        Paster.postReturn()
+        return true
+    }
     let postProcessor = PostProcessor()
     private(set) var card: TranscriptCard?
     /// The latest words of the recording in progress (Mac mic or watch session), for the overlay.
@@ -696,6 +707,7 @@ extension DictationController: APIBackend {
             } else {
                 outcome = await Paster.paste(text, into: app, restoreClipboardAfter: !fromWatch && preferences.restoreClipboard,
                                              onlyIntoTextField: true)
+                if outcome.pasted { lastPasteTarget = bundleId ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
                 if outcome.pasted, pressReturn {
                     // Let the app take the pasted text before sending it.
                     try? await Task.sleep(for: .milliseconds(180))

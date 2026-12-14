@@ -132,6 +132,15 @@ final class DictationController {
     }
 
     /// Leave the result / saved / error screen and go back to the idle screen.
+    /// The watch's Enter button after a dictation: presses Return in the Mac app the text went to.
+    /// Returns true when the Mac pressed it.
+    func pressEnter() async -> Bool {
+        guard let client = store.makeClient() else { return false }
+        let pressed = await client.pressReturn(target: nil) // nil: the app the last dictation was pasted into
+        WKInterfaceDevice.current().play(pressed ? .click : .failure)
+        return pressed
+    }
+
     func acknowledge() {
         switch phase {
         case .done, .saved, .failed: phase = .idle

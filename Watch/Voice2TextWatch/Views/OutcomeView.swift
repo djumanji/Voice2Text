@@ -131,7 +131,7 @@ struct OutcomeView<Buttons: View>: View {
     var body: some View {
         VStack(spacing: 6) {
             Spacer(minLength: 0)
-            OutcomeIndicator(stage: stage, size: stage == .warning ? 52 : 84)
+            OutcomeIndicator(stage: stage, size: stage == .warning ? 52 : 68)
             if let title {
                 Text(title)
                     .font(.title3.weight(.bold))
