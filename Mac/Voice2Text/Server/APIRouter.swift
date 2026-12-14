@@ -11,17 +11,36 @@ protocol APIBackend: AnyObject {
     func appendAudio(sessionId: UUID, seq: Int, pcm: Data) async throws(APIError) -> AudioAckResponse
     func finishSession(id: UUID, target: String?, deliver: DeliverMode) async throws(APIError) -> DictationResponse
     func cancelSession(id: UUID) throws(APIError)
+
+    /// Claude Code replies (docs/READBACK_SPEC.md).
+    var hookToken: String { get }
+    /// Takes the hook JSON and returns at once; the work happens asynchronously.
+    func receiveHook(_ body: Data)
+    func waitForReplies(since: String?, wait: TimeInterval) async -> [ReplyItem]
 }
 
 nonisolated enum APIAuth {
     static let headerName = "X-Voice2Text-Token"
 
+    static let hookHeaderName = "X-Voice2Text-Hook"
+
     static func isAuthorized(_ request: HTTPRequest, code: String) -> Bool {
         guard !code.isEmpty, let token = request.header(headerName)?.trimmingCharacters(in: .whitespaces) else {
             return false
         }
-        // Compare every byte so timing doesn't leak how much of the code matched.
-        let a = Array(token.utf8), b = Array(code.utf8)
+        return constantTimeEqual(token, code)
+    }
+
+    static func isHookAuthorized(_ request: HTTPRequest, token expected: String) -> Bool {
+        guard !expected.isEmpty, let token = request.header(hookHeaderName)?.trimmingCharacters(in: .whitespaces) else {
+            return false
+        }
+        return constantTimeEqual(token, expected)
+    }
+
+    /// Compares every byte so timing doesn't leak how much matched.
+    private static func constantTimeEqual(_ x: String, _ y: String) -> Bool {
+        let a = Array(x.utf8), b = Array(y.utf8)
         guard a.count == b.count else { return false }
         return zip(a, b).reduce(0) { $0 | ($1.0 ^ $1.1) } == 0
     }
@@ -55,6 +74,17 @@ final class APIRouter {
             return .json(200, backend.serverStatus())
         }
 
+        // Claude Code's Stop hook: loopback + its own token, not the watch's pairing code.
+        if request.path == "/v1/hooks/claude-code" {
+            guard request.method == "POST" else { return methodNotAllowed() }
+            guard LoopbackAddress.isLoopback(request.remoteAddress) else {
+                return .error(APIError(status: 403, code: "forbidden", message: "The hook endpoint only accepts requests from this Mac."))
+            }
+            guard APIAuth.isHookAuthorized(request, token: backend.hookToken) else { return .error(.unauthorized) }
+            backend.receiveHook(request.body)
+            return .json(202, EmptyBody())
+        }
+
         guard APIAuth.isAuthorized(request, code: backend.pairingCode) else {
             return .error(.unauthorized)
         }
@@ -63,6 +93,18 @@ final class APIRouter {
         case "/v1/apps":
             guard request.method == "GET" else { return methodNotAllowed() }
             return .json(200, backend.appList())
+
+        case "/v1/replies":
+            guard request.method == "GET" else { return methodNotAllowed() }
+            var wait = 0.0
+            if let raw = request.query["wait"], !raw.isEmpty {
+                guard let value = Double(raw), value.isFinite, value >= 0 else {
+                    return .error(.badRequest("wait must be a number of seconds."))
+                }
+                wait = min(value, Self.maxReplyWait)
+            }
+            let since = request.query["since"].flatMap { $0.isEmpty ? nil : $0 }
+            return .json(200, RepliesResponse(replies: await backend.waitForReplies(since: since, wait: wait)))
 
         case "/v1/dictations":
             guard request.method == "POST" else { return methodNotAllowed() }
@@ -101,6 +143,7 @@ final class APIRouter {
     }
 
     static let maxChunkBytes = 1 << 20
+    static let maxReplyWait: TimeInterval = 25
 
     private func handleSessions(_ request: HTTPRequest, backend: any APIBackend) async -> HTTPResponse {
         let parts = request.path.split(separator: "/").map(String.init) // ["v2","sessions",id?,action?]

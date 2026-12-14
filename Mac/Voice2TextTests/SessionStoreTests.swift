@@ -158,7 +158,7 @@ struct PartialSchedulerTests {
     @Test func statusAndResponseShapes() throws {
         let status = try JSONSerialization.jsonObject(with: JSONEncoder().encode(StatusResponse(name: "M", model: nil, ready: false))) as! [String: Any]
         #expect(status["apiVersion"] as? Int == 2)
-        #expect(status["features"] as? [String] == ["streaming", "voiceRouting", "deliver"])
+        #expect(status["features"] as? [String] == ["streaming", "voiceRouting", "deliver", "replies"])
         #expect(status["model"] is NSNull)
     }
 }

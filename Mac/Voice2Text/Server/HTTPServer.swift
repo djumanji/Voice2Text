@@ -146,8 +146,9 @@ final class HTTPConnection {
         if let data { buffer.append(data) }
 
         switch HTTPRequestParser.parse(buffer) {
-        case .complete(let request):
+        case .complete(var request):
             responded = true
+            request.remoteAddress = Self.remoteAddress(of: connection)
             Task {
                 let response = await router.handle(request)
                 send(response)
@@ -175,6 +176,18 @@ final class HTTPConnection {
         connection.send(content: response.serialized(), completion: .contentProcessed { [weak self] _ in
             MainActor.assumeIsolated { self?.cancel() }
         })
+    }
+
+    /// The peer's IP as text (e.g. "127.0.0.1" or "::1"), without any interface suffix.
+    static func remoteAddress(of connection: NWConnection) -> String? {
+        let endpoint = connection.currentPath?.remoteEndpoint ?? connection.endpoint
+        guard case .hostPort(let host, _) = endpoint else { return nil }
+        switch host {
+        case .ipv4(let address): return "\(address)".components(separatedBy: "%")[0]
+        case .ipv6(let address): return "\(address)".components(separatedBy: "%")[0]
+        case .name(let name, _): return name
+        @unknown default: return nil
+        }
     }
 
     static func apiError(for error: HTTPParseError) -> APIError {
