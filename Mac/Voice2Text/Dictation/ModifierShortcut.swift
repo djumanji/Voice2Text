@@ -82,7 +82,8 @@ final class ModifierShortcutMonitor {
         if let m = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: other) { monitors.append(m) }
         // Global monitors don't see events sent to our own windows.
         if let m = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged, handler: { flags($0); return $0 }) { monitors.append(m) }
-        if let m = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown], handler: { other($0); return $0 }) { monitors.append(m) }
+        // Keys only: clicks on our own windows (e.g. the style chip mid-dictation) aren't ⌥-click combinations.
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { other($0); return $0 }) { monitors.append(m) }
     }
 
     func stop() {

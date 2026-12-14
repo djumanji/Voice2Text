@@ -1,8 +1,9 @@
+import AppKit
 import ApplicationServices
 
 /// Asks the Accessibility API whether the focused UI element can take typed text,
 /// so we only paste when there's somewhere for the text to go.
-enum FocusInspector {
+nonisolated enum FocusInspector {
     enum Focus: Equatable {
         /// A text field, text view, search box, editable web field…
         case editable
@@ -17,7 +18,33 @@ enum FocusInspector {
         kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, "AXSearchField",
     ]
 
-    static func focus() -> Focus {
+    static func focus() -> Focus { inspect().focus }
+
+    /// The focus, plus the focused element's frame in screen coordinates (AppKit, bottom-left origin)
+    /// when it can take text — for the "pasting here" outline.
+    static func inspect() -> (focus: Focus, frame: CGRect?) {
+        var element: AXUIElement?
+        let focus = focus(element: &element)
+        guard focus == .editable, let element, let frame = frame(of: element) else { return (focus, nil) }
+        return (focus, frame)
+    }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        var posRef: CFTypeRef?, sizeRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXPositionAttribute as CFString, &posRef) == .success,
+              AXUIElementCopyAttributeValue(element, kAXSizeAttribute as CFString, &sizeRef) == .success,
+              let posRef, let sizeRef,
+              CFGetTypeID(posRef) == AXValueGetTypeID(), CFGetTypeID(sizeRef) == AXValueGetTypeID() else { return nil }
+        var point = CGPoint.zero, size = CGSize.zero
+        guard AXValueGetValue(posRef as! AXValue, .cgPoint, &point), // swiftlint:disable:this force_cast
+              AXValueGetValue(sizeRef as! AXValue, .cgSize, &size), // swiftlint:disable:this force_cast
+              size.width > 4, size.height > 4 else { return nil }
+        // Accessibility uses a top-left origin on the main display; AppKit uses bottom-left.
+        guard let mainHeight = NSScreen.screens.first?.frame.height else { return nil }
+        return CGRect(x: point.x, y: mainHeight - point.y - size.height, width: size.width, height: size.height)
+    }
+
+    private static func focus(element out: inout AXUIElement?) -> Focus {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.3)
 
@@ -34,6 +61,7 @@ enum FocusInspector {
         }
         guard let elementRef, CFGetTypeID(elementRef) == AXUIElementGetTypeID() else { return .unknown }
         let element = elementRef as! AXUIElement // swiftlint:disable:this force_cast
+        out = element
 
         if let role = string(element, kAXRoleAttribute), textRoles.contains(role) { return .editable }
         // contenteditable areas in browsers, rich text views, terminals…

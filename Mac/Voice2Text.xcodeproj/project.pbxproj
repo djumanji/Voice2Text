@@ -71,6 +71,7 @@
 		F4566217E219EAD1C00179FD /* models.json in Resources */ = {isa = PBXBuildFile; fileRef = 5E64C7536772EA7D348DFCB2 /* models.json */; };
 		F4B11BAD966F91F29D808136 /* ModelUpdatesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DAF6CE33D8C73D0E67033B6 /* ModelUpdatesTests.swift */; };
 		F4F274C1EE7F2D652A03F453 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = 700C69EBD1587E6F16B846CC /* FluidAudio */; };
+		FE4605106B368850A96657BA /* PasteTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8384DDC8AE7AB1F2D63C2F17 /* PasteTarget.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -119,6 +120,7 @@
 		7DA6D136C9E8601841F315FC /* MainWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindow.swift; sourceTree = "<group>"; };
 		7DAF6CE33D8C73D0E67033B6 /* ModelUpdatesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelUpdatesTests.swift; sourceTree = "<group>"; };
 		82BCB7B81FF69CEF45A19EFF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8384DDC8AE7AB1F2D63C2F17 /* PasteTarget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasteTarget.swift; sourceTree = "<group>"; };
 		857427962B1BB36814F28721 /* DictationRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationRecord.swift; sourceTree = "<group>"; };
 		8A38F3F6471AB6EC4A4D4125 /* ModifierShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierShortcut.swift; sourceTree = "<group>"; };
 		935E120026AA5D25F27ECBAF /* APIModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIModels.swift; sourceTree = "<group>"; };
@@ -320,6 +322,7 @@
 			isa = PBXGroup;
 			children = (
 				DBDA5DD7D33C45CA99759F46 /* OverlayViews.swift */,
+				8384DDC8AE7AB1F2D63C2F17 /* PasteTarget.swift */,
 				FEC0EB5C00B60DEA0AB02673 /* RecordingOverlayController.swift */,
 			);
 			path = Overlay;
@@ -519,6 +522,7 @@
 				0CFB3DAE916C570D5F14FFFA /* OverlayViews.swift in Sources */,
 				1D4F0212639635DD6DB56485 /* PairingStore.swift in Sources */,
 				A6182ACB5A452FF9CBA272E3 /* ParakeetEngine.swift in Sources */,
+				FE4605106B368850A96657BA /* PasteTarget.swift in Sources */,
 				54599DCCD75EAA1ABC0EDFA9 /* Paster.swift in Sources */,
 				C9070E7EA0C242E8608A0409 /* PostProcessor.swift in Sources */,
 				F153C9E592BBAAA250444085 /* Preferences.swift in Sources */,

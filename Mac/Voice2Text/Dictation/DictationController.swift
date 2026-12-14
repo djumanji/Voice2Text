@@ -56,7 +56,9 @@ final class DictationController {
         var recordedAt: Date?
     }
 
-    private(set) var status: Status = .idle
+    private(set) var status: Status = .idle {
+        didSet { syncEscapeKey() }
+    }
     /// True while a transcript is being rewritten in a style (the overlay shows "Polishing…").
     private(set) var isPolishing = false
     let postProcessor = PostProcessor()
@@ -72,7 +74,9 @@ final class DictationController {
                               fromWatch: true, outcome: .noTextField)
     }
     /// Where the current (or last) dictation came from, so the overlay can say "From watch".
-    private(set) var activeSource: Source = .mac
+    private(set) var activeSource: Source = .mac {
+        didSet { syncEscapeKey() }
+    }
     private(set) var lastMessage: String?
 
     @ObservationIgnored private let models: ModelManager
@@ -118,6 +122,43 @@ final class DictationController {
     func registerHotkey() {
         KeyboardShortcuts.onKeyDown(for: .toggleDictation) { [weak self] in self?.hotkeyDown() }
         KeyboardShortcuts.onKeyUp(for: .toggleDictation) { [weak self] in self?.hotkeyUp() }
+        KeyboardShortcuts.onKeyDown(for: .cancelDictation) { [weak self] in self?.cancelFromEscape() }
+        syncEscapeKey()
+    }
+
+    // MARK: - Esc to cancel
+
+    @ObservationIgnored private var escapeRegistered = false
+
+    /// Takes over Esc only while a Mac recording is running.
+    private func syncEscapeKey() {
+        let want = status == .recording && activeSource == .mac
+        guard want != escapeRegistered else { return }
+        escapeRegistered = want
+        if want { KeyboardShortcuts.enable(.cancelDictation) } else { KeyboardShortcuts.disable(.cancelDictation) }
+    }
+
+    /// `-recordCheck <seconds>`: a real Mac recording that's then cancelled the way Esc does (nothing pasted).
+    /// Used to check the overlay, target badge and outline on screen.
+    func recordCheck(seconds: Double) async {
+        await startRecording(locked: true)
+        try? await Task.sleep(for: .seconds(seconds))
+        cancelFromEscape()
+    }
+
+    private func cancelFromEscape() {
+        guard status == .recording, activeSource == .mac else { return }
+        log.notice("Dictation cancelled with Esc")
+        awaitingSecondTap = false
+        secondTapTimeout?.cancel()
+        // If the shortcut is still held, its release mustn't do anything.
+        ignoreComboRelease = comboPressedAt != nil
+        comboPressedAt = nil
+        stopOnModifierRelease = false
+        cancelRecording()
+        endPartials()
+        lastMessage = "Cancelled."
+        playSound("Funk")
     }
 
     // MARK: - Shortcut gestures

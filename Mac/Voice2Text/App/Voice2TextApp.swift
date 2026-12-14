@@ -36,7 +36,10 @@ private struct MenuBarLabel: View {
             .task {
                 state.windowOpener = { openWindow(id: MainWindow.id) }
                 // Launched from Finder / Spotlight / the Dock: show the window straight away.
-                if !state.didShowWindowAtLaunch {
+                // Test launches (-recordCheck, -overlayDemo, -cardDemo, -micCheck) stay in the background.
+                let testArgs = ["recordCheck", "overlayDemo", "cardDemo", "micCheck"]
+                let isTestLaunch = testArgs.contains { UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)[$0] != nil }
+                if !state.didShowWindowAtLaunch, !isTestLaunch {
                     state.didShowWindowAtLaunch = true
                     state.showMainWindow()
                 }

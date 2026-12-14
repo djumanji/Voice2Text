@@ -9,6 +9,7 @@ final class RecordingOverlayController {
     private let preferences: Preferences
     private let history = LevelHistory()
     private let chrome = OverlayChrome()
+    private let targets = PasteTargetTracker()
     private var panel: OverlayPanel?
     private var levelTimer: Timer?
     private var shownPhase: OverlayPhase?
@@ -20,6 +21,10 @@ final class RecordingOverlayController {
     }
 
     func start() {
+        targets.onChange = { [weak self] target in
+            self?.chrome.target = target
+            self?.syncStyle()
+        }
         observe()
     }
 
@@ -78,7 +83,7 @@ final class RecordingOverlayController {
     /// The style chip: which style this dictation gets, and the quick switch.
     private func syncStyle() {
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let target = front == Bundle.main.bundleIdentifier ? nil : front
+        let target = chrome.target?.bundleId ?? (front == Bundle.main.bundleIdentifier ? nil : front)
         chrome.style = preferences.style(for: target)
         chrome.styleIsAuto = preferences.styleOverride == nil
         chrome.polishing = dictation.isPolishing
@@ -103,6 +108,8 @@ final class RecordingOverlayController {
         }
         let style = preferences.overlayStyle
         chrome.locked = dictation.isLocked
+        // Track where the text will paste while a Mac recording runs.
+        if dictation.status == .recording, dictation.activeSource == .mac { targets.start() } else { targets.stop() }
         syncStyle()
         chrome.liveText = phase == nil ? "" : dictation.partialText
         if phase == nil, let card = dictation.card {
@@ -280,6 +287,8 @@ final class RecordingOverlayController {
         guard isHiding, shownPhase == nil, shownCard == nil else { return }
         isHiding = false
         panel?.orderOut(nil)
+        // Drop the SwiftUI content: hidden views with redraw loops would keep using CPU.
+        panel?.contentView = nil
     }
 
     private func startLevelTimer() {

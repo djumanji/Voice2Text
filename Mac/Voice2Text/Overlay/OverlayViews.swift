@@ -49,6 +49,38 @@ final class OverlayChrome {
     var polishing = false
     /// Quick switch: tapping the style chip cycles Automatic → As is → Clean → …
     var onCycleStyle: () -> Void = {}
+    /// Where a Mac dictation will paste (nil: unknown / not shown).
+    var target: PasteTargetTracker.Target?
+}
+
+/// "→ [icon] Slack" — where the text will go; orange "No text field" when nothing focused can take text.
+struct TargetBadge: View {
+    let chrome: OverlayChrome
+    var dark = true
+    var compact = false
+
+    var body: some View {
+        if let target = chrome.target {
+            let noField = target.focus == .notEditable
+            HStack(spacing: 4) {
+                if let id = target.bundleId, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                        .resizable().frame(width: 14, height: 14)
+                }
+                if !compact {
+                    Text(noField ? "No text field · will copy" : (target.appName ?? "Clipboard"))
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .lineLimit(1)
+                        .foregroundStyle(noField ? Color.orange : (dark ? Color.white.opacity(0.75) : Color.secondary))
+                } else if noField {
+                    Circle().fill(.orange).frame(width: 5, height: 5)
+                }
+            }
+            .help(noField ? "Nothing that takes text is selected — the text will be copied, not pasted."
+                          : "Pasting into \(target.appName ?? "the app in front")")
+            .animation(.easeOut(duration: 0.15), value: target)
+        }
+    }
 }
 
 /// The style chip in the overlay: "Auto · Formal" while recording (click to switch), "Polishing · Formal" after.
@@ -206,7 +238,14 @@ final class LevelHistory {
 }
 
 /// Vertical bars: live mic levels while recording, a travelling wave while transcribing.
+/// False for static previews (Settings tiles): stops the 30 fps redraw loops, which otherwise run
+/// whenever the view exists — even when nobody is dictating.
+extension EnvironmentValues {
+    @Entry var overlayAnimating: Bool = true
+}
+
 struct WaveformBars: View {
+    @Environment(\.overlayAnimating) private var animating
     let history: LevelHistory
     let phase: OverlayPhase
     var barCount: Int
@@ -216,7 +255,7 @@ struct WaveformBars: View {
     var color: Color = .primary
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !animating)) { context in
             Canvas { canvas, size in
                 let time = context.date.timeIntervalSinceReferenceDate
                 let levels = Array(history.values.suffix(barCount))
@@ -258,9 +297,13 @@ struct PanelOverlay: View {
                     .background(RoundedRectangle(cornerRadius: 5).fill(.black))
                 StyleChip(chrome: chrome, dark: false)
                 Spacer()
-                Text(chrome.polishing ? "Polishing" : phase.title)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                if phase == .recording, chrome.target != nil {
+                    TargetBadge(chrome: chrome, dark: false)
+                } else {
+                    Text(chrome.polishing ? "Polishing" : phase.title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
                 if phase == .recording {
                     if chrome.locked {
                         Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.secondary)
@@ -340,6 +383,7 @@ struct NotchOverlay: View {
         case .recording:
             HStack(spacing: 5) {
                 PulsingDot()
+                TargetBadge(chrome: chrome, compact: true)
                 if chrome.locked {
                     Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold)).foregroundStyle(.white.opacity(0.85))
                 }
@@ -355,6 +399,7 @@ struct NotchOverlay: View {
 
 /// A red recording dot that gently breathes.
 struct PulsingDot: View {
+    @Environment(\.overlayAnimating) private var animating
     @State private var on = false
 
     var body: some View {
@@ -364,6 +409,7 @@ struct PulsingDot: View {
             .scaleEffect(on ? 1 : 0.7)
             .opacity(on ? 1 : 0.6)
             .onAppear {
+                guard animating else { on = true; return }
                 withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { on = true }
             }
     }
@@ -383,6 +429,7 @@ struct CapsuleOverlay: View {
             if chrome.locked, phase == .recording {
                 Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.8))
             }
+            if phase == .recording { TargetBadge(chrome: chrome, compact: true) }
             StyleChip(chrome: chrome)
             WaveformBars(history: history, phase: phase, barCount: hasText ? 8 : 14, barWidth: 3, spacing: 2.5, minHeight: 3, color: .white)
                 .frame(width: hasText ? 48 : 84, height: 22)
@@ -428,6 +475,7 @@ struct TerrainOverlay: View {
                     .tracking(1.2)
                     .foregroundStyle(Self.mint.opacity(0.75))
                 Spacer()
+                if phase == .recording { TargetBadge(chrome: chrome) }
                 StyleChip(chrome: chrome)
                 if chrome.locked, phase == .recording {
                     Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Self.mint.opacity(0.85))
@@ -463,9 +511,10 @@ struct TerrainOverlay: View {
 private struct TerrainCanvas: View {
     let history: LevelHistory
     let phase: OverlayPhase
+    @Environment(\.overlayAnimating) private var animating
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !animating)) { context in
             Canvas { canvas, size in
                 draw(canvas: &canvas, size: size, time: context.date.timeIntervalSinceReferenceDate)
             }
@@ -577,6 +626,9 @@ struct OverlayStylePreview: View {
         }
         .frame(width: 150, height: 86)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        // Static picture: no redraw loops, and clicks go to the tile (not the chip inside the preview).
+        .environment(\.overlayAnimating, false)
+        .allowsHitTesting(false)
     }
 }
 

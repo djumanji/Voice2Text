@@ -4,6 +4,9 @@ import KeyboardShortcuts
 extension KeyboardShortcuts.Name {
     /// Press to start, press again to stop. Hold it down for push-to-talk.
     static let toggleDictation = Self("toggleDictation", default: .init(.space, modifiers: [.option]))
+    /// Esc while recording on the Mac: throw the recording away. Only registered while recording,
+    /// so Esc works normally the rest of the time (and isn't passed to the app while it is).
+    static let cancelDictation = Self("cancelDictation", default: .init(.escape))
 }
 
 /// Small user settings stored in UserDefaults.

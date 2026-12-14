@@ -84,6 +84,9 @@ final class AppState {
         syncDockIcon()
         // `-micCheck 1`: records 1.5 s with voice processing on and writes only the channel count and level
         // (no audio is kept) to /tmp/voice2text-miccheck.txt. Used to verify the mic pipeline.
+        if let seconds = (Self.launchArgument("recordCheck") as? String).flatMap(Double.init) {
+            Task { await dictation.recordCheck(seconds: seconds) }
+        }
         if Self.launchArgument("micCheck") != nil {
             Task { await MicRecorder.selfCheck(reduceNoise: true) }
         }
