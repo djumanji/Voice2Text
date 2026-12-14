@@ -10,3 +10,6 @@ Models/
 
 # macOS duplicate copies ("Name 2.ext")
 * [0-9].*
+
+# Claude Code agent worktrees
+.claude/worktrees/
