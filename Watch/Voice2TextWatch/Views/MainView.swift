@@ -29,6 +29,7 @@ struct MainView: View {
                     QueueListView(queue: dictation.queue) { showSettings = true }
                 }
         }
+        .environment(\.appIcons, targets.icons)
         .task(id: store.host + store.code) { await targets.load() }
         .task(id: dictation.phase) { await autoReturn() }
         .onChange(of: dictation.phase) { _, phase in
@@ -41,7 +42,12 @@ struct MainView: View {
 
     @ViewBuilder private var content: some View {
         if dictation.recorder.isRecording {
-            RecordingView(dictation: dictation, destination: destination)
+            RecordingView(dictation: dictation, items: items, index: $stripIndex)
+                .onChange(of: stripIndex) { _, i in
+                    let list = items
+                    guard list.indices.contains(i), list[i] != (store.target ?? .frontmost) else { return }
+                    targets.select(list[i])
+                }
         } else {
             switch dictation.phase {
             case .idle, .recording:

@@ -63,6 +63,17 @@ struct MacEndpoint: Equatable, Sendable {
         return request
     }
 
+    /// `GET /v1/apps/icon?bundleId=…&size=…` → PNG.
+    func appIconRequest(bundleId: String, size: Int = 48) -> URLRequest {
+        var components = URLComponents(url: baseURL.appendingPathComponent("v1/apps/icon"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "bundleId", value: bundleId), URLQueryItem(name: "size", value: String(size))]
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "GET"
+        request.timeoutInterval = Self.infoTimeout
+        request.setValue(token, forHTTPHeaderField: Self.tokenHeader)
+        return request
+    }
+
     func appsRequest() -> URLRequest {
         var request = URLRequest(url: baseURL.appendingPathComponent("v1/apps"))
         request.httpMethod = "GET"

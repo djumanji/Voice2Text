@@ -94,6 +94,18 @@ final class APIRouter {
             guard request.method == "GET" else { return methodNotAllowed() }
             return .json(200, backend.appList())
 
+        case "/v1/apps/icon":
+            // The app's icon as a small PNG, for the watch's app strip.
+            guard request.method == "GET" else { return methodNotAllowed() }
+            guard let bundleId = request.query["bundleId"], !bundleId.isEmpty else {
+                return .error(.badRequest("Missing bundleId"))
+            }
+            let size = request.query["size"].flatMap(Int.init).map { min(max($0, 16), 128) } ?? 64
+            guard let png = AppIconPNG.png(bundleId: bundleId, size: size) else {
+                return .error(APIError(status: 404, code: "bad_request", message: "No such app"))
+            }
+            return HTTPResponse(status: 200, headers: ["Content-Type": "image/png", "Cache-Control": "max-age=86400"], body: png)
+
         case "/v1/replies":
             guard request.method == "GET" else { return methodNotAllowed() }
             var wait = 0.0

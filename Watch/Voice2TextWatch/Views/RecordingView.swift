@@ -28,38 +28,39 @@ struct ListeningRings: View {
     }
 }
 
-/// Recording: rings, timer, destination. Tap anywhere (or the stop button) to send; X cancels.
+/// Recording: rings with the stop button exactly in their centre, timer on top, and a compact app strip
+/// at the bottom so the target can still be changed (it's read when you stop). Tap anywhere to send; X cancels.
 struct RecordingView: View {
     let dictation: DictationController
-    let destination: String
+    let items: [TargetChoice]
+    @Binding var index: Int
 
     var body: some View {
         ZStack {
+            // Rings and stop button share one full-screen frame, so they're concentric.
             ListeningRings(level: dictation.recorder.level)
-                .ignoresSafeArea()
-
-            VStack(spacing: 0) {
-                Text(RecordingMath.elapsedString(dictation.recorder.elapsed))
-                    .font(.system(.title3, design: .rounded).monospacedDigit().weight(.semibold))
-                Spacer(minLength: 0)
-                ZStack {
-                    Circle().fill(Color.red)
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 58, height: 58)
-                Spacer(minLength: 0)
-                Text("→ \(destination)")
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+            ZStack {
+                Circle().fill(Color.red)
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(.white)
             }
-            .padding(.top, 2)
-            .padding(.bottom, 4)
+            .frame(width: 58, height: 58)
         }
+        .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture { dictation.stopAndSend() }
+        .overlay(alignment: .top) {
+            Text(RecordingMath.elapsedString(dictation.recorder.elapsed))
+                .font(.system(.title3, design: .rounded).monospacedDigit().weight(.semibold))
+                .padding(.top, 2)
+                .allowsHitTesting(false)
+        }
+        .overlay(alignment: .bottom) {
+            AppStripView(items: items, index: $index, compact: true)
+                .frame(height: 44)
+                .padding(.bottom, 2)
+        }
         .overlay(alignment: .topLeading) {
             Button(role: .destructive) {
                 dictation.cancelRecording()

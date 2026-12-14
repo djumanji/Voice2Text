@@ -20,6 +20,7 @@
 		27A028A8E5486C0D8A4C38E2 /* ModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D4935543EBA0D11F86B978 /* ModelManager.swift */; };
 		2DEB725333F291D2A9A7978A /* HTTPMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 945C6468148DE10193FBFFBC /* HTTPMessage.swift */; };
 		2EE7002D01B06D3EACA127B6 /* FocusInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F1D6F23782258E72B5DDF7F /* FocusInspector.swift */; };
+		38D2AF7F3B8B73B7A7E4AC45 /* AppIconPNG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 021BE99ADD61D7F9C0CEFDBB /* AppIconPNG.swift */; };
 		3B5BE046D499CA9D796576EC /* ModifierKeyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBC2B7F2EF3381501A2DDCC /* ModifierKeyTests.swift */; };
 		4000D07D317CDCAF3B14D692 /* VoiceRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EBD94DBF56A3D18F501C92C /* VoiceRouter.swift */; };
 		443D7A593E33FB0053EC4904 /* ReplyStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6717B8A1382FC5236F85C9B7 /* ReplyStore.swift */; };
@@ -98,6 +99,7 @@
 
 /* Begin PBXFileReference section */
 		00AE0731EFA7EA1ECCD95C73 /* HTTPRequestParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPRequestParser.swift; sourceTree = "<group>"; };
+		021BE99ADD61D7F9C0CEFDBB /* AppIconPNG.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconPNG.swift; sourceTree = "<group>"; };
 		0265125A51115707D84E60AB /* MicRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicRecorder.swift; sourceTree = "<group>"; };
 		039E3908475E47C1DC0AC9DE /* SessionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStoreTests.swift; sourceTree = "<group>"; };
 		053C58F932FB90AFCBA6AA4B /* StylesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StylesView.swift; sourceTree = "<group>"; };
@@ -197,6 +199,7 @@
 			children = (
 				935E120026AA5D25F27ECBAF /* APIModels.swift */,
 				65AE193ABE4D809187128FDF /* APIRouter.swift */,
+				021BE99ADD61D7F9C0CEFDBB /* AppIconPNG.swift */,
 				54B8F1C84F803E59C4811E1C /* AppTracker.swift */,
 				9A710404BA33808EDA53AE47 /* ClaudeHookInstaller.swift */,
 				6D3F29F7BD8BED6AA599D1EC /* ClaudeTranscript.swift */,
@@ -532,6 +535,7 @@
 			files = (
 				E7AB61EC87F58CB0242D427F /* APIModels.swift in Sources */,
 				D82B1EF8A9A93D4866F00036 /* APIRouter.swift in Sources */,
+				38D2AF7F3B8B73B7A7E4AC45 /* AppIconPNG.swift in Sources */,
 				9D88E1F47B249C9B164F7B74 /* AppPicker.swift in Sources */,
 				16B95FB49228B76A35E6E463 /* AppState.swift in Sources */,
 				A3E8A883B4595431344F8361 /* AppTracker.swift in Sources */,

@@ -69,6 +69,13 @@ final class MacClient: Sendable, StreamingTransport {
         try await perform(endpoint.finishSessionRequest(sessionId: sessionId, target: target, deliver: deliver))
     }
 
+    /// The app's icon as PNG data, or nil (older Macs, unknown app).
+    func appIcon(bundleId: String) async -> Data? {
+        guard let (data, response) = try? await session.data(for: endpoint.appIconRequest(bundleId: bundleId)),
+              (response as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else { return nil }
+        return data
+    }
+
     /// Best effort: errors are ignored (the session expires after 60 s anyway).
     func cancelSession(sessionId: String) async {
         _ = try? await session.data(for: endpoint.cancelSessionRequest(sessionId: sessionId))
