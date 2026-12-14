@@ -19,19 +19,21 @@ nonisolated enum VoiceRouter {
         var id = UUID()
         var phrase: String
         var appName: String
+        /// The chosen app. Older aliases (typed names) don't have one and match by `appName`.
+        var bundleId: String?
     }
 
     static let defaultAliases: [Alias] = [
-        Alias(phrase: "messages", appName: "Messages"),
-        Alias(phrase: "message", appName: "Messages"),
-        Alias(phrase: "text", appName: "Messages"),
-        Alias(phrase: "imessage", appName: "Messages"),
-        Alias(phrase: "chat", appName: "Slack"),
-        Alias(phrase: "mail", appName: "Mail"),
-        Alias(phrase: "email", appName: "Mail"),
-        Alias(phrase: "note", appName: "Notes"),
-        Alias(phrase: "code", appName: "Visual Studio Code"),
-        Alias(phrase: "browser", appName: "Safari"),
+        Alias(phrase: "messages", appName: "Messages", bundleId: "com.apple.MobileSMS"),
+        Alias(phrase: "message", appName: "Messages", bundleId: "com.apple.MobileSMS"),
+        Alias(phrase: "text", appName: "Messages", bundleId: "com.apple.MobileSMS"),
+        Alias(phrase: "imessage", appName: "Messages", bundleId: "com.apple.MobileSMS"),
+        Alias(phrase: "chat", appName: "Slack", bundleId: "com.tinyspeck.slackmacgap"),
+        Alias(phrase: "mail", appName: "Mail", bundleId: "com.apple.mail"),
+        Alias(phrase: "email", appName: "Mail", bundleId: "com.apple.mail"),
+        Alias(phrase: "note", appName: "Notes", bundleId: "com.apple.Notes"),
+        Alias(phrase: "code", appName: "Visual Studio Code", bundleId: "com.microsoft.VSCode"),
+        Alias(phrase: "browser", appName: "Safari", bundleId: "com.apple.Safari"),
     ]
 
     static let maxWords = 3
@@ -94,10 +96,14 @@ nonisolated enum VoiceRouter {
         }
         for app in apps { for p in phrases(for: app.name) { add(p, app) } }
         for alias in aliases {
-            let target = fold(alias.appName)
-            if let app = apps.first(where: { fold($0.name) == target || $0.bundleId.lowercased() == target }) {
-                add(alias.phrase, app)
+            let app: App?
+            if let id = alias.bundleId {
+                app = apps.first { $0.bundleId.caseInsensitiveCompare(id) == .orderedSame }
+            } else {
+                let target = fold(alias.appName)
+                app = apps.first { fold($0.name) == target || $0.bundleId.lowercased() == target }
             }
+            if let app { add(alias.phrase, app) }
         }
         // Longest phrase first; stable, so direct names precede aliases on ties.
         let ordered = table.enumerated().sorted {

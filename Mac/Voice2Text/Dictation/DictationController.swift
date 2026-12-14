@@ -607,7 +607,7 @@ extension DictationController: APIBackend {
             var routed = false
             if preferences.voiceRouting,
                let match = VoiceRouter.route(text, apps: routeCandidates(), aliases: preferences.voiceAliases,
-                                             installed: Self.installedApps),
+                                             installed: InstalledApps.all),
                let running = await runningOrLaunch(match.app) {
                 text = match.text
                 app = running
@@ -700,29 +700,20 @@ extension DictationController: APIBackend {
     // MARK: Voice routing helpers
 
     /// Running regular apps, plus installed apps that aliases point to.
-    /// Apps in the Applications folders (for "paste into <app>" when it isn't running). Read once.
-    private static let installedApps: [VoiceRouter.App] = {
-        let fm = FileManager.default
-        let dirs = ["/Applications", "/System/Applications", "/System/Applications/Utilities",
-                    NSHomeDirectory() + "/Applications"]
-        var out: [VoiceRouter.App] = []
-        for dir in dirs {
-            for item in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where item.hasSuffix(".app") {
-                let url = URL(fileURLWithPath: dir).appendingPathComponent(item)
-                guard let id = Bundle(url: url)?.bundleIdentifier, id != Bundle.main.bundleIdentifier else { continue }
-                out.append(VoiceRouter.App(bundleId: id, name: String(item.dropLast(4)), isRunning: false))
-            }
-        }
-        return out
-    }()
-
     private func routeCandidates() -> [VoiceRouter.App] {
         var apps = tracker.runningApps().map { VoiceRouter.App(bundleId: $0.bundleId, name: $0.name, isRunning: true) }
+        // Nicknames point at apps you picked: include them even when they aren't running (they're opened).
         for alias in preferences.voiceAliases {
-            let target = alias.appName.lowercased()
-            guard !apps.contains(where: { $0.name.lowercased() == target }),
-                  let installed = Self.installedApp(named: alias.appName) else { continue }
-            apps.append(VoiceRouter.App(bundleId: installed, name: alias.appName, isRunning: false))
+            if let id = alias.bundleId {
+                guard !apps.contains(where: { $0.bundleId.caseInsensitiveCompare(id) == .orderedSame }),
+                      let name = InstalledApps.name(for: id) else { continue }
+                apps.append(VoiceRouter.App(bundleId: id, name: name, isRunning: false))
+            } else {
+                let target = alias.appName.lowercased()
+                guard !apps.contains(where: { $0.name.lowercased() == target }),
+                      let installed = Self.installedApp(named: alias.appName) else { continue }
+                apps.append(VoiceRouter.App(bundleId: installed, name: alias.appName, isRunning: false))
+            }
         }
         return apps
     }

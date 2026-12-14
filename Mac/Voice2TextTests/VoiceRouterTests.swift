@@ -126,3 +126,19 @@ struct VoiceCommandTests {
         #expect(route("Notes, buy milk")?.text == "Buy milk")
     }
 }
+
+struct PickedAppAliasTests {
+    @Test func aliasRoutesToThePickedAppByBundleId() {
+        let slack = VoiceRouter.App(bundleId: "com.tinyspeck.slackmacgap", name: "Slack", isRunning: true)
+        // The word points at the app itself, whatever its display name is.
+        let alias = VoiceRouter.Alias(phrase: "team", appName: "whatever", bundleId: "com.tinyspeck.slackmacgap")
+        let m = VoiceRouter.route("Team, standup moved to 10", apps: [slack], aliases: [alias])
+        #expect(m?.app == slack)
+        #expect(m?.text == "Standup moved to 10")
+        #expect(VoiceRouter.route("Send it to team: hello", apps: [slack], aliases: [alias])?.app == slack)
+    }
+
+    @Test func defaultsPointAtRealApps() {
+        #expect(VoiceRouter.defaultAliases.allSatisfy { $0.bundleId != nil })
+    }
+}

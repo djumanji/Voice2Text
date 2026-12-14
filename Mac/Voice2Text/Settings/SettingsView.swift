@@ -66,22 +66,37 @@ struct SettingsView: View {
 
             Section("Voice routing") {
                 Toggle("Route by saying the app name", isOn: $preferences.voiceRouting)
-                Text("Start with an app name and a pause: “Slack, running ten minutes late” pastes “Running ten minutes late” into Slack. If the app isn't running, it is opened first. Works for the Mac shortcut and the watch.")
+                Text("Say where it goes: “Slack, running ten minutes late”, “Paste into Slack: …”, or end with “…, send it to Notes”. Any app's own name works; below, pick which app a word means. Apps that aren't open are opened first. Works for the Mac shortcut and the watch.")
                     .font(.caption).foregroundStyle(.secondary)
                 if preferences.voiceRouting {
+                    HStack(spacing: 10) {
+                        Text("Word you say").frame(width: 150, alignment: .leading)
+                        Text("App").padding(.leading, 26)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
                     ForEach($preferences.voiceAliases) { $alias in
-                        HStack {
-                            TextField("Say", text: $alias.phrase).textFieldStyle(.roundedBorder)
+                        HStack(spacing: 10) {
+                            TextField("Word you say", text: $alias.phrase, prompt: Text("e.g. chat"))
+                                .labelsHidden()
+                                .multilineTextAlignment(.leading)
+                                .textFieldStyle(.roundedBorder)
+                                .frame(width: 150)
                             Image(systemName: "arrow.right").foregroundStyle(.secondary)
-                            TextField("App name", text: $alias.appName).textFieldStyle(.roundedBorder)
+                            AppPicker(bundleId: $alias.bundleId, appName: $alias.appName)
+                            if alias.bundleId.map({ InstalledApps.name(for: $0) == nil }) ?? false {
+                                Text("Not installed").font(.caption).foregroundStyle(.orange)
+                            }
+                            Spacer()
                             Button(role: .destructive) {
                                 preferences.voiceAliases.removeAll { $0.id == alias.id }
-                            } label: { Image(systemName: "minus.circle") }
+                            } label: { Image(systemName: "minus.circle.fill").foregroundStyle(.secondary) }
                                 .buttonStyle(.plain)
+                                .help("Remove")
                         }
                     }
                     HStack {
-                        Button("Add alias") { preferences.voiceAliases.append(.init(phrase: "", appName: "")) }
+                        Button("Add word") { preferences.voiceAliases.append(.init(phrase: "", appName: "")) }
                         Button("Reset to defaults") { preferences.voiceAliases = VoiceRouter.defaultAliases }
                     }
                 }

@@ -113,6 +113,18 @@ final class Preferences {
         didSet { defaults.set(lastUsedBundleId, forKey: Key.lastUsedBundleId) }
     }
 
+    /// Older words were typed app names: attach the matching app (a default's, or an installed one by name).
+    private static func withPickedApp(_ alias: VoiceRouter.Alias) -> VoiceRouter.Alias {
+        guard alias.bundleId == nil, !alias.appName.isEmpty else { return alias }
+        var alias = alias
+        if let known = VoiceRouter.defaultAliases.first(where: { $0.appName.caseInsensitiveCompare(alias.appName) == .orderedSame }) {
+            alias.bundleId = known.bundleId
+        } else if let installed = InstalledApps.all.first(where: { $0.name.caseInsensitiveCompare(alias.appName) == .orderedSame }) {
+            alias.bundleId = installed.bundleId
+        }
+        return alias
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         restoreClipboard = defaults.bool(forKey: Key.restoreClipboard)
@@ -120,8 +132,9 @@ final class Preferences {
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
         voiceRouting = defaults.object(forKey: Key.voiceRouting) as? Bool ?? true
-        voiceAliases = defaults.data(forKey: Key.voiceAliases)
-            .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases
+        voiceAliases = (defaults.data(forKey: Key.voiceAliases)
+            .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases)
+            .map(Self.withPickedApp)
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         // Off by default: voice processing adds ~1.2 s before the mic starts.
         reduceNoise = defaults.object(forKey: Key.reduceNoise) as? Bool ?? false
