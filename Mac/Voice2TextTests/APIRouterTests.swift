@@ -6,7 +6,7 @@ import Testing
 final class FakeBackend: APIBackend {
     var pairingCode = "123456"
     var returnTargets: [String?] = []
-    func pressReturn(target: String?) async -> Bool { returnTargets.append(target); return true }
+    func pressReturn(target: String?, pid: Int32?) async -> Bool { returnTargets.append(target); return true }
     var lastUsed: String? = "com.tinyspeck.slackmacgap"
     var dictateResult: Result<DictationResponse, APIError> = .failure(.busy)
     var receivedUpload: DictationUpload?

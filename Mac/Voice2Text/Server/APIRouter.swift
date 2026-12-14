@@ -19,7 +19,7 @@ protocol APIBackend: AnyObject {
     func waitForReplies(since: String?, wait: TimeInterval) async -> [ReplyItem]
 
     /// Presses Return in `target` (or the app the last dictation went to). False if there's nowhere to press it.
-    func pressReturn(target: String?) async -> Bool
+    func pressReturn(target: String?, pid: Int32?) async -> Bool
 }
 
 nonisolated enum APIAuth {
@@ -101,7 +101,8 @@ final class APIRouter {
             // The watch's "Enter" button after a dictation: send the message / submit the prompt.
             guard request.method == "POST" else { return methodNotAllowed() }
             let target = request.query["target"].flatMap { $0.isEmpty ? nil : $0 }
-            let pressed = await backend.pressReturn(target: target)
+            let pid = request.query["pid"].flatMap(Int32.init)
+            let pressed = await backend.pressReturn(target: target, pid: pid)
             return .json(200, ["pressed": pressed])
 
         case "/v1/apps/icon":

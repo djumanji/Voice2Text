@@ -87,10 +87,18 @@ enum Paster {
 
     /// Presses Return in the frontmost app (after a paste, to send / submit).
     static func postReturn() {
-        let source = CGEventSource(stateID: .combinedSessionState)
+        // A hardware-like Return: HID-state source, no modifiers, and an explicit "\r" so terminals that
+        // decode keys themselves (Ghostty with Claude Code's enhanced keyboard mode) see a real Enter.
+        let source = CGEventSource(stateID: .hidSystemState)
         let key: CGKeyCode = 36 // kVK_Return
-        CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true)?.post(tap: .cghidEventTap)
-        CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)?.post(tap: .cghidEventTap)
+        var cr: [UniChar] = [13]
+        for down in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { continue }
+            event.flags = []
+            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &cr)
+            event.post(tap: .cghidEventTap)
+            if down { usleep(15_000) } // a real keypress has a short gap between down and up
+        }
     }
 
     static func postCommandV() {

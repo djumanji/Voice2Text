@@ -64,10 +64,20 @@ final class DictationController {
     /// The app the last dictation was pasted into (for the watch's Enter button).
     @ObservationIgnored private var lastPasteTarget: String?
 
-    func pressReturn(target: String?) async -> Bool {
-        guard Accessibility.isTrusted, let id = target ?? lastPasteTarget,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated })
-        else { return false }
+    /// `pid` picks one process when several copies of an app run (tests target a separate window this way).
+    func pressReturn(target: String?, pid: Int32? = nil) async -> Bool {
+        guard Accessibility.isTrusted else { return false }
+        let app: NSRunningApplication?
+        if let pid {
+            app = NSRunningApplication(processIdentifier: pid)
+        } else if let id = target ?? lastPasteTarget {
+            // The frontmost copy if it's this app (where the text was just pasted), else the first one.
+            let copies = NSRunningApplication.runningApplications(withBundleIdentifier: id).filter { !$0.isTerminated }
+            app = copies.first { $0.isActive } ?? copies.first
+        } else {
+            app = nil
+        }
+        guard let app else { return false }
         guard await Paster.activate(app) else { return false }
         Paster.postReturn()
         return true
