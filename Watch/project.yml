@@ -40,6 +40,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
         WKWatchOnly: true
+        WKBackgroundModes: [audio]
         NSMicrophoneUsageDescription: Voice2Text records your voice and sends it to your Mac to be transcribed.
         NSLocalNetworkUsageDescription: Voice2Text sends your recordings to the Voice2Text app on your Mac over your home network.
         NSAppTransportSecurity:

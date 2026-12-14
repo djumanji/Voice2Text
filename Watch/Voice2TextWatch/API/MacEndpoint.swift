@@ -73,11 +73,20 @@ struct MacEndpoint: Equatable, Sendable {
     }
 
     /// The body (the audio file) is attached by the upload task.
-    func dictationRequest(target: String?, duration: TimeInterval?, contentType: String = "audio/mp4") -> URLRequest {
+    /// `deliver` and `recordedAt` are API v2 and only sent when given (queued recordings).
+    func dictationRequest(
+        target: String?,
+        duration: TimeInterval?,
+        contentType: String = "audio/mp4",
+        deliver: DeliverMode? = nil,
+        recordedAt: Date? = nil
+    ) -> URLRequest {
         var components = URLComponents(url: baseURL.appendingPathComponent("v1/dictations"), resolvingAgainstBaseURL: false)!
-        if let target, !target.isEmpty {
-            components.queryItems = [URLQueryItem(name: "target", value: target)]
-        }
+        var items: [URLQueryItem] = []
+        if let target, !target.isEmpty { items.append(URLQueryItem(name: "target", value: target)) }
+        if let deliver { items.append(URLQueryItem(name: "deliver", value: deliver.rawValue)) }
+        if let recordedAt { items.append(URLQueryItem(name: "recordedAt", value: Self.iso8601(recordedAt))) }
+        if !items.isEmpty { components.queryItems = items }
         var request = URLRequest(url: components.url!)
         request.httpMethod = "POST"
         request.timeoutInterval = Self.dictationTimeout
@@ -88,5 +97,67 @@ struct MacEndpoint: Equatable, Sendable {
             request.setValue(String(format: "%.2f", duration), forHTTPHeaderField: Self.durationHeader)
         }
         return request
+    }
+
+    /// UTC, e.g. `2026-12-14T09:30:00Z` (ISO 8601 with a time zone, and no characters that need escaping).
+    static func iso8601(_ date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        return formatter.string(from: date)
+    }
+
+    // MARK: v2 streaming sessions
+
+    static let chunkTimeout: TimeInterval = 30
+
+    private func jsonRequest(path: String, method: String, body: [String: Any]?, timeout: TimeInterval) -> URLRequest {
+        var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        request.httpMethod = method
+        request.timeoutInterval = timeout
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(token, forHTTPHeaderField: Self.tokenHeader)
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
+        }
+        return request
+    }
+
+    /// `POST /v2/sessions`
+    func createSessionRequest(target: String?) -> URLRequest {
+        jsonRequest(path: "v2/sessions", method: "POST", body: [
+            "target": (target?.isEmpty == false ? target! as Any : NSNull()),
+            "sampleRate": 16000,
+            "format": "pcm_s16le",
+        ], timeout: Self.infoTimeout)
+    }
+
+    /// `POST /v2/sessions/<id>/audio?seq=<n>`. The PCM body is attached by the upload task.
+    func audioChunkRequest(sessionId: String, seq: Int) -> URLRequest {
+        var components = URLComponents(
+            url: baseURL.appendingPathComponent("v2/sessions/\(sessionId)/audio"),
+            resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "seq", value: String(seq))]
+        var request = URLRequest(url: components.url!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = Self.chunkTimeout
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(token, forHTTPHeaderField: Self.tokenHeader)
+        return request
+    }
+
+    /// `POST /v2/sessions/<id>/finish`
+    func finishSessionRequest(sessionId: String, target: String?, deliver: DeliverMode) -> URLRequest {
+        jsonRequest(path: "v2/sessions/\(sessionId)/finish", method: "POST", body: [
+            "target": (target?.isEmpty == false ? target! as Any : NSNull()),
+            "deliver": deliver.rawValue,
+        ], timeout: Self.dictationTimeout)
+    }
+
+    /// `DELETE /v2/sessions/<id>`
+    func cancelSessionRequest(sessionId: String) -> URLRequest {
+        jsonRequest(path: "v2/sessions/\(sessionId)", method: "DELETE", body: nil, timeout: Self.infoTimeout)
     }
 }

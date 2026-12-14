@@ -10,7 +10,7 @@ let package = Package(
         .target(
             name: "Voice2TextCore",
             path: "Voice2TextWatch",
-            sources: ["API", "Recording/RecordingMath.swift"]
+            sources: ["API", "Queue", "Streaming", "Recording/RecordingMath.swift", "Recording/PCMChunker.swift"]
         ),
         .testTarget(
             name: "Voice2TextCoreTests",

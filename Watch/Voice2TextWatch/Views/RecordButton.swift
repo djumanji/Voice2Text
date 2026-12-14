@@ -4,6 +4,7 @@ import SwiftUI
 struct RecordButton: View {
     let isRecording: Bool
     let isBusy: Bool
+    var size: CGFloat = 76
     let action: () -> Void
 
     var body: some View {
@@ -15,11 +16,11 @@ struct RecordButton: View {
                     ProgressView()
                 } else {
                     Image(systemName: isRecording ? "stop.fill" : "mic.fill")
-                        .font(.system(size: 30, weight: .semibold))
+                        .font(.system(size: size * 0.4, weight: .semibold))
                         .foregroundStyle(.white)
                 }
             }
-            .frame(width: 76, height: 76)
+            .frame(width: size, height: size)
         }
         .buttonStyle(.plain)
         .disabled(isBusy)

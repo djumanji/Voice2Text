@@ -1,16 +1,17 @@
 #if DEBUG
-import AVFoundation
+import Foundation
 
-/// Debug-only: with launch argument `-V2TSmokeTest YES`, writes one second of silent
-/// AAC (same settings as a real recording) and sends it through the normal path.
-/// Lets the simulator exercise the full upload without a microphone or UI taps.
-/// With `-V2TRecordTest YES` it instead records 3 s from the real mic, then stops and sends.
+/// Debug-only launch hooks so the simulator can exercise the full path without taps:
+/// `-V2TSmokeTest YES`  sends 1 s of generated silent wav through the normal (non-streaming) path.
+/// `-V2TRecordTest YES` records ~`V2TRecordSeconds` (default 4) s, then stops and sends.
+/// `-V2TToneInput YES`  replaces the microphone with a generated tone (see `AudioRecorder`).
 enum SmokeTest {
     @MainActor
     static func runIfRequested(dictation: DictationController) async {
         if UserDefaults.standard.bool(forKey: "V2TRecordTest") {
+            let seconds = UserDefaults.standard.double(forKey: "V2TRecordSeconds")
             await dictation.startRecording()
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(seconds > 0 ? seconds : 4))
             dictation.stopAndSend()
             return
         }
@@ -23,15 +24,10 @@ enum SmokeTest {
     }
 
     static func makeSilentRecording(seconds: Double = 1) throws -> Recording {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("smoke-\(UUID().uuidString).m4a")
-        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
-        let frames = AVAudioFrameCount(16_000 * seconds)
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
-        buffer.frameLength = frames // zero-filled = silence
-        do {
-            let file = try AVAudioFile(forWriting: url, settings: AudioRecorder.settings)
-            try file.write(from: buffer)
-        } // file closes here
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("smoke-\(UUID().uuidString).wav")
+        let writer = try WavFileWriter(url: url)
+        writer.append(Data(count: Int(seconds * Double(PCMFormat.bytesPerSecond))))
+        writer.finalize()
         return Recording(url: url, duration: seconds)
     }
 }

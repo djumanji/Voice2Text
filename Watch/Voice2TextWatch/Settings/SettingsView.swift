@@ -35,6 +35,19 @@ struct SettingsView: View {
                 Text("Host and code are shown in the Voice2Text Settings on your Mac, e.g. MyMac.local or 192.168.1.20.")
             }
 
+            if store.isConfigured {
+                Section {
+                    Picker("Max recording", selection: Binding(
+                        get: { store.maxRecordingMinutes },
+                        set: { store.maxRecordingMinutes = $0 }
+                    )) {
+                        ForEach(PairingStore.maxMinuteChoices, id: \.self) { Text("\($0) min").tag($0) }
+                    }
+                } footer: {
+                    Text("Recording stops by itself after this long. A tap warns you 10 s before.")
+                }
+            }
+
             Section {
                 Button {
                     Task { await runTest() }

@@ -9,6 +9,7 @@ final class PairingStore {
         static let host = "v2t.host"
         static let code = "v2t.code"
         static let target = "v2t.target"
+        static let maxMinutes = "v2t.maxMinutes"
     }
 
     private let defaults: UserDefaults
@@ -19,10 +20,19 @@ final class PairingStore {
         didSet { defaults.set(try? JSONEncoder().encode(target), forKey: Key.target) }
     }
 
+    static let maxMinuteChoices = [1, 2, 5, 10]
+
+    /// Safety stop for a recording (1 / 2 / 5 / 10 min, default 5).
+    var maxRecordingMinutes: Int {
+        didSet { defaults.set(maxRecordingMinutes, forKey: Key.maxMinutes) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         host = defaults.string(forKey: Key.host) ?? ""
         code = defaults.string(forKey: Key.code) ?? ""
+        let saved = defaults.integer(forKey: Key.maxMinutes)
+        maxRecordingMinutes = Self.maxMinuteChoices.contains(saved) ? saved : 5
         target = defaults.data(forKey: Key.target).flatMap { try? JSONDecoder().decode(TargetChoice.self, from: $0) }
     }
 

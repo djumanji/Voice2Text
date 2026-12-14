@@ -13,12 +13,21 @@ struct StatusView: View {
                 .foregroundStyle(.secondary)
 
         case .recording:
-            VStack(spacing: 4) {
-                Text(RecordingMath.elapsedString(dictation.recorder.elapsed))
-                    .font(.title3.monospacedDigit())
-                LevelMeter(level: dictation.recorder.level)
-                    .padding(.horizontal, 24)
+            EmptyView() // MainView shows the live recording layout
+
+        case .saved(let count, let reason):
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Saved", systemImage: "tray.and.arrow.down.fill")
+                    .font(.headline)
+                    .foregroundStyle(.orange)
+                Text("Saved — will send when your Mac is reachable")
+                    .font(.footnote)
+                if let reason {
+                    Text(reason).font(.caption2).foregroundStyle(.secondary)
+                }
+                Text("\(count) waiting").font(.caption2).foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
         case .sending:
             progress("Sending…")
@@ -31,6 +40,11 @@ struct StatusView: View {
                 Label(result.statusLine, systemImage: result.pasted ? "checkmark.circle.fill" : "doc.on.clipboard")
                     .font(.headline)
                     .foregroundStyle(result.pasted ? .green : .orange)
+                if let line = result.routedByVoiceLine {
+                    Text(line)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.blue)
+                }
                 Text(result.wpmLine)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

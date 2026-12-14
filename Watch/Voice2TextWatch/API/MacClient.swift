@@ -1,7 +1,7 @@
 import Foundation
 
 /// URLSession client for the Mac's local HTTP API (docs/API.md).
-final class MacClient: Sendable {
+final class MacClient: Sendable, StreamingTransport {
     let endpoint: MacEndpoint
     private let session: URLSession
 
@@ -32,9 +32,13 @@ final class MacClient: Sendable {
         fileURL: URL,
         duration: TimeInterval?,
         target: String?,
+        contentType: String = "audio/mp4",
+        deliver: DeliverMode? = nil,
+        recordedAt: Date? = nil,
         onUploaded: @escaping @Sendable () -> Void = {}
     ) async throws -> DictationResult {
-        let request = endpoint.dictationRequest(target: target, duration: duration)
+        let request = endpoint.dictationRequest(
+            target: target, duration: duration, contentType: contentType, deliver: deliver, recordedAt: recordedAt)
         let delegate = UploadProgressDelegate(onUploaded: onUploaded)
         do {
             let (data, response) = try await session.upload(for: request, fromFile: fileURL, delegate: delegate)
@@ -42,6 +46,32 @@ final class MacClient: Sendable {
         } catch {
             throw MacClientError.from(error)
         }
+    }
+
+    // MARK: v2 streaming sessions
+
+    func createSession(target: String?) async throws -> String {
+        let created: SessionCreated = try await perform(endpoint.createSessionRequest(target: target))
+        return created.sessionId
+    }
+
+    func sendChunk(sessionId: String, seq: Int, data: Data) async throws -> ChunkAck {
+        do {
+            let (body, response) = try await session.upload(
+                for: endpoint.audioChunkRequest(sessionId: sessionId, seq: seq), from: data)
+            return try Self.decode(data: body, response: response)
+        } catch {
+            throw MacClientError.from(error)
+        }
+    }
+
+    func finishSession(sessionId: String, target: String?, deliver: DeliverMode) async throws -> DictationResult {
+        try await perform(endpoint.finishSessionRequest(sessionId: sessionId, target: target, deliver: deliver))
+    }
+
+    /// Best effort: errors are ignored (the session expires after 60 s anyway).
+    func cancelSession(sessionId: String) async {
+        _ = try? await session.data(for: endpoint.cancelSessionRequest(sessionId: sessionId))
     }
 
     private func perform<T: Decodable>(_ request: URLRequest) async throws -> T {

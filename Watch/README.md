@@ -72,3 +72,11 @@ xcrun simctl launch <udid> com.cemreuludag.voice2text.watch \
 ```
 
 The simulator shares the Mac's network, so `localhost` reaches a Mac app (or a mock server) on port 47800.
+
+## Watch experience v2 (see `../docs/WATCH_SPEC.md`)
+
+- **Live words:** recording uses `AVAudioEngine` (16 kHz mono Int16), streams ~1 s chunks over a v2 session and shows `partial` live. The same PCM is written to a `.wav`. If streaming fails, or the Mac reports `apiVersion < 2`, the wav is uploaded with `POST /v1/dictations`, then queued.
+- **Offline queue:** `Documents/Queue/<id>.wav` + `<id>.json`, max 50 items / 200 MB, sent oldest first with `deliver=history&recordedAt=…` on foreground, after a successful status check, and from a ~15 min background refresh.
+- **One tap:** `voice2text://record` and the "Start Dictation" App Intent start recording on launch; `WKBackgroundModes: audio` keeps recording with the screen off; the safety stop (1/2/5/10 min, Settings) buzzes 10 s before.
+- The rectangular complication is a static label: showing the last snippet or "N waiting" needs an App Group, which a free Personal Team can't be relied on to provision.
+- Extra debug launch args: `-V2TToneInput YES` (generated tone instead of the mic), `-V2TRecordSeconds n`, `-V2TShowQueue YES`, `-V2TSimulateURL YES`. `simctl openurl voice2text://record` fails with error 115 in the simulator.

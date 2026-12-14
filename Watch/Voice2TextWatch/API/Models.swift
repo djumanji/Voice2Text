@@ -6,6 +6,32 @@ struct MacStatus: Codable, Equatable, Sendable {
     let apiVersion: Int
     let model: String?
     let ready: Bool
+    /// v2 Macs only: e.g. ["streaming", "voiceRouting", "deliver"]. Absent on v1 Macs.
+    var features: [String]? = nil
+
+    /// True when the Mac implements the v2 streaming-session endpoints.
+    var supportsStreaming: Bool {
+        guard apiVersion >= 2 else { return false }
+        return features?.contains("streaming") ?? true
+    }
+}
+
+/// `deliver` query/body value (API v2).
+enum DeliverMode: String, Sendable {
+    case paste
+    case history
+}
+
+/// 201 body of `POST /v2/sessions`.
+struct SessionCreated: Codable, Equatable, Sendable {
+    let sessionId: String
+}
+
+/// 200 body of `POST /v2/sessions/<id>/audio`.
+struct ChunkAck: Codable, Equatable, Sendable {
+    let received: Int
+    var partial: String? = nil
+    var audioSec: Double? = nil
 }
 
 /// One entry of `GET /v1/apps`.
@@ -31,9 +57,18 @@ struct DictationResult: Codable, Equatable, Sendable {
     let wpm: Double
     let pasted: Bool
     let targetApp: String?
+    /// v2: "voice" | "target" | "frontmost" | "none".
+    var routedBy: String? = nil
+
+    /// "→ Slack (by voice)" when the user said the app name, else nil.
+    var routedByVoiceLine: String? {
+        guard routedBy == "voice", let targetApp, !targetApp.isEmpty else { return nil }
+        return "→ \(targetApp) (by voice)"
+    }
 
     /// "Pasted into Slack ✓" or "Copied to clipboard".
     var statusLine: String {
+        if routedBy == "none" { return "Added to Mac history" }
         guard pasted else { return "Copied to clipboard" }
         if let targetApp, !targetApp.isEmpty { return "Pasted into \(targetApp) ✓" }
         return "Pasted ✓"

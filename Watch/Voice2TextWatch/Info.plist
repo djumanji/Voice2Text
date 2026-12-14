@@ -42,6 +42,10 @@
 	<string>Voice2Text records your voice and sends it to your Mac to be transcribed.</string>
 	<key>WKApplication</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>WKWatchOnly</key>
 	<true/>
 </dict>

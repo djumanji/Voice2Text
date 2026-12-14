@@ -32,8 +32,13 @@ struct ComplicationView: View {
     var body: some View {
         switch family {
         case .accessoryRectangular:
-            Label("Dictate to Mac", systemImage: "mic.fill")
-                .font(.headline)
+            // Static label: showing the last snippet or "N waiting" needs an App Group shared with the
+            // app, which a free Personal Team can't be relied on to provision. See README.
+            VStack(alignment: .leading, spacing: 2) {
+                Label("Dictate", systemImage: "mic.fill").font(.headline)
+                Text("Tap to start recording").font(.caption2).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         case .accessoryInline:
             Label("Dictate", systemImage: "mic.fill")
         case .accessoryCorner:
