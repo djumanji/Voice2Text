@@ -27,6 +27,7 @@ final class Preferences {
         static let appStyles = "appStyles"
         static let styleOverride = "styleOverride"
         static let voiceRouting = "voiceRouting"
+        static let returnApps = "returnApps"
         static let voiceAliases = "voiceAliases"
         static let replyForwardMode = "replyForwardMode"
     }
@@ -91,6 +92,11 @@ final class Preferences {
     }
 
     /// Route a dictation by saying the app name first ("Slack, running late").
+    /// Apps where Return is pressed after pasting (send the message / submit the prompt).
+    var returnApps: [String] {
+        didSet { defaults.set(returnApps, forKey: Key.returnApps) }
+    }
+
     var voiceRouting: Bool {
         didSet { defaults.set(voiceRouting, forKey: Key.voiceRouting) }
     }
@@ -141,6 +147,7 @@ final class Preferences {
         lastUsedBundleId = defaults.string(forKey: Key.lastUsedBundleId)
         overlayStyle = defaults.string(forKey: Key.overlayStyle).flatMap(OverlayStyle.init(rawValue:)) ?? .panel
         voiceRouting = defaults.object(forKey: Key.voiceRouting) as? Bool ?? true
+        returnApps = defaults.stringArray(forKey: Key.returnApps) ?? ["com.mitchellh.ghostty"]
         voiceAliases = (defaults.data(forKey: Key.voiceAliases)
             .flatMap { try? JSONDecoder().decode([VoiceRouter.Alias].self, from: $0) } ?? VoiceRouter.defaultAliases)
             .map(Self.withPickedApp)

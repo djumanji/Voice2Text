@@ -64,6 +64,42 @@ struct SettingsView: View {
                 Toggle("Show Voice2Text in the Dock", isOn: $preferences.showInDock)
             }
 
+            Section {
+                ForEach(preferences.returnApps, id: \.self) { id in
+                    HStack(spacing: 8) {
+                        if let icon = MenuAppIcons.small(id) { Image(nsImage: icon) }
+                        Text(InstalledApps.name(for: id) ?? id)
+                        Spacer()
+                        Button {
+                            preferences.returnApps.removeAll { $0 == id }
+                        } label: { Image(systemName: "minus.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain)
+                            .help("Don't press Return in this app")
+                    }
+                }
+                Menu("Add app…") {
+                    let running = state.tracker.runningApps().filter { !preferences.returnApps.contains($0.bundleId) }
+                    if !running.isEmpty {
+                        Section("Open apps") {
+                            ForEach(running, id: \.bundleId) { app in
+                                Button(app.name) { preferences.returnApps.append(app.bundleId) }
+                            }
+                        }
+                    }
+                    Section("All apps") {
+                        ForEach(InstalledApps.all.filter { !preferences.returnApps.contains($0.bundleId) }, id: \.bundleId) { app in
+                            Button(app.name) { preferences.returnApps.append(app.bundleId) }
+                        }
+                    }
+                }
+                .fixedSize()
+            } header: {
+                Text("Press Return after pasting")
+            } footer: {
+                Text("Sends the message or submits the prompt (e.g. Claude Code in a terminal, Slack, Messages). In a plain shell, Return runs what you said as a command. Anywhere else, end with “press enter” to send once.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
             Section("Voice routing") {
                 Toggle("Route by saying the app name", isOn: $preferences.voiceRouting)
                 Text("Say where it goes: “Slack, running ten minutes late”, “Paste into Slack: …”, or end with “…, send it to Notes”. Any app's own name works; below, pick which app a word means. Apps that aren't open are opened first. Works for the Mac shortcut and the watch.")

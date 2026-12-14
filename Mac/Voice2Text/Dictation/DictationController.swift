@@ -649,6 +649,12 @@ extension DictationController: APIBackend {
             if fromWatch { replies.noteWatchDictation(bundleId: bundleId) }
         }
 
+        // "…, press enter": strip it and press Return after pasting. Some apps always get Return (Settings).
+        let submit = SubmitCommand.extract(text)
+        text = submit.text
+        let pressReturn = d.mode != .history
+            && (submit.pressEnter || bundleId.map { preferences.returnApps.contains($0) } ?? false)
+
         // Styles: rewrite for the destination app (falls back to what was said).
         let said = text
         var styleUsed: TextStyle?
@@ -690,6 +696,11 @@ extension DictationController: APIBackend {
             } else {
                 outcome = await Paster.paste(text, into: app, restoreClipboardAfter: !fromWatch && preferences.restoreClipboard,
                                              onlyIntoTextField: true)
+                if outcome.pasted, pressReturn {
+                    // Let the app take the pasted text before sending it.
+                    try? await Task.sleep(for: .milliseconds(180))
+                    Paster.postReturn()
+                }
             }
             if fromWatch {
                 lastMessage = outcome.pasted ? nil : "Watch dictation copied to the clipboard (couldn't paste)."

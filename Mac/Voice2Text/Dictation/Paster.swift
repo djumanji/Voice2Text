@@ -85,6 +85,14 @@ enum Paster {
         return NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier
     }
 
+    /// Presses Return in the frontmost app (after a paste, to send / submit).
+    static func postReturn() {
+        let source = CGEventSource(stateID: .combinedSessionState)
+        let key: CGKeyCode = 36 // kVK_Return
+        CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true)?.post(tap: .cghidEventTap)
+        CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false)?.post(tap: .cghidEventTap)
+    }
+
     static func postCommandV() {
         let source = CGEventSource(stateID: .combinedSessionState)
         let vKey: CGKeyCode = 9 // kVK_ANSI_V
