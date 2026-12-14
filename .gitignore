@@ -9,4 +9,4 @@ build/
 Models/
 
 # macOS duplicate copies ("Name 2.ext")
-* 2.*
+* [0-9].*
