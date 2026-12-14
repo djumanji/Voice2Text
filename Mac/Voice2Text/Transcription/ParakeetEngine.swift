@@ -1,7 +1,7 @@
 import FluidAudio
 import Foundation
 
-/// NVIDIA Parakeet TDT (v2 English / v3 multilingual) on Core ML via FluidAudio.
+/// Parakeet-family models (NVIDIA Parakeet v2/v3, Parakeet Ultra, Bark 3.0) on Core ML via FluidAudio.
 nonisolated final class ParakeetEngine: TranscriptionEngine {
     private let manager: AsrManager
 
@@ -20,13 +20,14 @@ nonisolated struct ParakeetBackend: ModelBackend {
     let version: AsrModelVersion
     let repo: Repo
 
+    /// Catalog `variant` → FluidAudio model. All are Parakeet-architecture models with the same API.
     init(variant: String?) {
-        if variant == "v2" {
-            version = .v2
-            repo = .parakeetV2
-        } else {
-            version = .v3
-            repo = .parakeetV3
+        switch variant {
+        case "v2": (version, repo) = (.v2, .parakeetV2)
+        case "ultra": (version, repo) = (.ultra, .parakeetUltra)
+        case "bark3": (version, repo) = (.bark3, .bark3)
+        case "bark3-clean": (version, repo) = (.bark3Clean, .bark3Clean)
+        default: (version, repo) = (.v3, .parakeetV3)
         }
     }
 

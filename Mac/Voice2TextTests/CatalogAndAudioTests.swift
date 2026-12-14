@@ -5,7 +5,7 @@ import Testing
 
 struct CatalogAndAudioTests {
     @Test func bundledCatalogIsValid() {
-        let catalog = ModelCatalog.load()
+        let catalog = ModelCatalog.loadBundled()
         #expect(catalog.count >= 5)
         #expect(Set(catalog.map(\.id)).count == catalog.count)
         #expect(catalog.contains { $0.id == ModelCatalog.defaultModelId && $0.engine == .parakeet })

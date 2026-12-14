@@ -89,6 +89,7 @@ final class AppState {
         server.start()
         Task {
             await models.refresh()
+            await models.checkForUpdates()
             // `Voice2Text -installModel <id>` installs and selects a model without the UI (handy from Terminal).
             if let id = Self.launchArgument("installModel") as? String,
                let model = models.catalog.first(where: { $0.id == id }) {
